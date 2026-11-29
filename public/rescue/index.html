@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>WulonVocab 数据救援</title>
+  <link rel="stylesheet" href="./rescue.css">
+  <script src="./rescue.js" defer></script>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">WulonVocab 数据救援</p>
+    <h1>只读导出词库与学习进度</h1>
+    <p class="intro">这个页面不加载应用，不迁移数据，不触发同步，也不发送网络请求。它只读取当前网站自己的主存储，并生成一份核心备份文件。</p>
+
+    <section aria-labelledby="scope-title">
+      <h2 id="scope-title">备份范围</h2>
+      <ul>
+        <li>全部词库、字段结构、词条内容、标签、图片、星标与状态。</li>
+        <li>词条已有的 SRS 学习进度、词库每日记录与复习参数。</li>
+        <li>旧版直接存放在词库里的个人题；如果存在新版个人题库，也会保留。</li>
+      </ul>
+      <p>不包含 API Key、GitHub 令牌、同步游标、设备身份、墓碑、AI 数据、缓存和本地词典源文件。</p>
+    </section>
+
+    <section aria-labelledby="steps-title">
+      <h2 id="steps-title">操作前</h2>
+      <ol>
+        <li>关闭所有其他 WulonVocab 网页标签。</li>
+        <li>暂停其他设备上的自动同步，导出期间不要继续学习。</li>
+        <li>备份文件未加密，下载后请妥善保管。</li>
+      </ol>
+    </section>
+
+    <div class="origin">当前网站：<code id="origin"></code></div>
+    <div class="actions">
+      <button id="check" type="button">检查线上数据</button>
+      <button id="download" type="button" disabled>下载核心备份</button>
+    </div>
+    <p id="status" role="status" aria-live="polite">尚未读取数据。</p>
+
+    <section id="result" aria-labelledby="result-title" hidden>
+      <h2 id="result-title">检查结果</h2>
+      <dl>
+        <div><dt>词库</dt><dd id="count-books">0</dd></div>
+        <div><dt>词条</dt><dd id="count-entries">0</dd></div>
+        <div><dt>有学习进度的词条</dt><dd id="count-srs">0</dd></div>
+        <div><dt>个人题</dt><dd id="count-questions">0</dd></div>
+        <div><dt>来源</dt><dd id="source">—</dd></div>
+      </dl>
+      <p class="hash-label">内容 SHA-256</p>
+      <code id="hash" class="hash"></code>
+      <p class="note">下载后不要重新打开主应用继续学习。先保存文件，再告知协助者核对清单。</p>
+    </section>
+  </main>
+</body>
+</html>
