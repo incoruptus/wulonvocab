@@ -21,7 +21,8 @@
 | 公共题库 | 龙已创建公开 Gist `2446bf2794a4c2ff5de271ec7feb9e67`；稳定 Raw 地址为 `https://gist.githubusercontent.com/incoruptus/2446bf2794a4c2ff5de271ec7feb9e67/raw/wulonvocab-public-bank.json`，当前 40 道 approved 题 |
 | 测试基线 | **0.3.0 线上基线：337 单测 / 49 文件**；同步 E2E 15/15、学习设置 E2E 32/32、真实公共 Gist E2E 7/7；生产依赖审计 0 漏洞；编码与 BOM 检查 0；类型与 lint 通过；生产构建 19 页与 Pages 导出通过 |
 | 2026-12-01 本地验收 | **455 单测 / 66 文件**；同步 E2E 15/15、学习设置 E2E 45/45、覆盖缺口 E2E 14/14、GitHub Identity E2E 13/13、GitHub Sync E2E 10/10、完整备份 E2E 20/20；类型、编码通过，Pages 重建 22 页 |
-| GitHub 授权 | OAuth App **WulonVocab-Auth**（Client ID `Ov23li5CsvRcX0qfecsU`），回调查本地与线上两条；令牌交换部署于 `https://wulonvocab-auth.vercel.app`，端点 `/exchange`、`/refresh`、`/health`；Client Secret 仅在 Vercel Secret 与仓库外 `github-oauth-credentials.json` |
+| GitHub 授权 | OAuth App **WulonVocab-Auth**（Client ID `Ov23li5CsvRcX0qfecsU`），回调查本地与线上两条；令牌交换部署于 `https://wulonvocab-auth.vercel.app`，端点 `/exchange`、`/refresh`、`/sync-key`、`/health`；Client Secret 与同步主密钥仅在 Vercel Secret 与仓库外凭据文件 |
+| 账号派生同步 | 2026-12-01 上线并实测：Gist 存 `wulonvocab-sync-key.json`，新设备只登录 GitHub 即自动认领，零配对码；全新浏览器档案拉取 3 本词库、545 个词条 |
 | 同步 Gist | 唯一同步目标 `9252eb23244b4c4d69c365806d270bde`，只读认领显示 3 本词库、545 个词条；线上正式写回与刷新令牌轮换未验收 |
 
 > 2026-11-25：0.2.0 的批次一「秩序与口径」、批次二「初学与状态」与批次三「规则档智能 + 题型」已提交并部署，未创建 tag 或 GitHub Release。0.3.0 新增四子型选择题、独立 Cloze 与混搭、个人/公共题库、四子型独立计时、保存视图与复习事件同步、凭据隔离和关于页原理说明；已提交 `f857e07`、推送 `v0.3.0` 并完成 Pages 部署与线上验收。真机触控与真实设备视觉验收仍待补做。
