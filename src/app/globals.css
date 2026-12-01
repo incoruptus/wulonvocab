@@ -484,10 +484,6 @@
   font-weight: 600;
   font-size: 0.9em;
 }
-.wv-rule {
-  border: 0;
-  border-top: 1px solid var(--wv-line, #e6e6e6);
-}
 .wv-quote {
   border-left: 0.22em solid var(--wv-accent, #0068d6);
   padding-left: 0.6em;

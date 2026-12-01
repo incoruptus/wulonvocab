@@ -20,12 +20,6 @@ export function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-/** 去除空白/空串的字符串 */
-export function nonEmpty(v: unknown): string {
-  if (v == null) return "";
-  return String(v).trim();
-}
-
 export function slugify(s: string): string {
   return (
     s
@@ -48,29 +42,6 @@ export function formatDateTime(ts: number): string {
   return `${formatDate(ts)} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-export function debounce<A extends unknown[]>(fn: (...args: A) => void, wait = 300) {
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  const wrapped = (...args: A) => {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => {
-      timer = null;
-      fn(...args);
-    }, wait);
-  };
-  wrapped.flush = (...args: A) => {
-    if (timer) {
-      clearTimeout(timer);
-      timer = null;
-    }
-    fn(...args);
-  };
-  wrapped.cancel = () => {
-    if (timer) clearTimeout(timer);
-    timer = null;
-  };
-  return wrapped;
-}
-
 export function downloadBlob(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -86,10 +57,6 @@ export function downloadText(filename: string, text: string, mime = "application
   downloadBlob(filename, new Blob([text], { type: `${mime};charset=utf-8` }));
 }
 
-export async function readFileAsText(file: File): Promise<string> {
-  return await file.text();
-}
-
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
@@ -99,16 +66,6 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** 对象/数组值的深克隆（结构化克隆，函数与 DOM 节点除外） */
-export function deepClone<T>(v: T): T {
-  if (typeof structuredClone === "function") return structuredClone(v);
-  return JSON.parse(JSON.stringify(v)) as T;
-}
-
-export function sortByOrder<T extends { order: number }>(items: T[]): T[] {
-  return [...items].sort((a, b) => a.order - b.order);
-}
-
 /** 生成与现有键不冲突的键名 */
 export function uniqueKey(base: string, existing: Iterable<string>): string {
   const set = new Set(existing);
@@ -116,14 +73,6 @@ export function uniqueKey(base: string, existing: Iterable<string>): string {
   let i = 2;
   while (set.has(`${base}_${i}`)) i += 1;
   return `${base}_${i}`;
-}
-
-export function uniqueLabel(base: string, existing: Iterable<string>): string {
-  const set = new Set(existing);
-  if (!set.has(base)) return base;
-  let i = 2;
-  while (set.has(`${base} ${i}`)) i += 1;
-  return `${base} ${i}`;
 }
 
 export function getPath(obj: unknown, path: string): unknown {

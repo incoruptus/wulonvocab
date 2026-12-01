@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Loader2, X } from "lucide-react";
+import { X } from "lucide-react";
 import * as ToggleGroupPrimitive from "@radix-ui/react-toggle-group";
 import { cx } from "@/lib/utils";
 import type { AccentId } from "@/lib/types";
@@ -171,7 +171,7 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-/* ---------------- EmptyState / Spinner / Kbd ---------------- */
+/* ---------------- EmptyState / Kbd ---------------- */
 
 export function EmptyState({
   icon,
@@ -196,10 +196,6 @@ export function EmptyState({
       {action}
     </div>
   );
-}
-
-export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cx("size-4 animate-spin text-gray-800", className)} />;
 }
 
 /** 键位控件（Geist 键帽风格：6px 圆角、内嵌底边、等宽字体） */
@@ -262,8 +258,4 @@ export function AccentPicker({
       ))}
     </div>
   );
-}
-
-export function Divider({ className }: { className?: string }) {
-  return <div className={cx("h-px w-full bg-gray-300", className)} />;
 }
