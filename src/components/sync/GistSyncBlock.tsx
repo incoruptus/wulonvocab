@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BookOpen, ChevronDown, Cloud, Copy, GitFork, KeyRound, RefreshCw, RotateCcw } from "lucide-react";
-import { loadGitHubAuth, type GitHubAuthRecord } from "@/lib/githubOAuth";
+import { loadGitHubAuth, getGitHubOAuthConfig, type GitHubAuthRecord } from "@/lib/githubOAuth";
 import { loadSyncMeta, saveSyncMeta } from "@/lib/sync/meta";
 import { generatePairCode, isPairCodeWellFormed, normalizePairCode } from "@/lib/sync/crypto";
+import { ensureAccountKeyFile, recoverPairCodeFromAccount } from "@/lib/sync/accountKey";
 import { getSyncStatus, markSyncIdle, markSyncOff, markSyncSynced, runGistSync, subscribeSyncStatus, type SyncStatus } from "@/lib/sync/engine";
 import { githubGistAccessFromAuth, inspectGitHubGistMigration, type GitHubGistMigrationPlan } from "@/lib/sync/githubGist";
 import { loadGitHubSyncOptions } from "@/lib/sync/githubSyncOptions";
@@ -115,10 +116,30 @@ export function GistSyncBlock() {
         if (out.conflicts) parts.push(`${out.conflicts} 处冲突按较新保留`);
         toast.success(out.pulled || out.pushed ? "同步完成" : "已经是最新", { description: parts.join(" · ") || undefined });
       }
+      void ensureAccountKeyAfterSync();
     } catch (e) {
       if (manual) toast.error(`同步失败：${(e as Error).message}`);
     } finally {
       if (manual) setBusy(false);
+    }
+  }, []);
+
+  /** 同步成功后维护账号密钥封装；失败不影响同步结果。 */
+  const ensureAccountKeyAfterSync = useCallback(async () => {
+    try {
+      const latest = await loadSyncMeta();
+      const cfg = latest.gist;
+      if (!cfg || cfg.tokenSource !== "github-app" || !cfg.gistId || !cfg.pairCode) return;
+      const config = getGitHubOAuthConfig();
+      const localAuth = await loadGitHubAuth();
+      if (!config || !localAuth) return;
+      await ensureAccountKeyFile({
+        cfg: { ...cfg, token: localAuth.tokens.accessToken },
+        accessToken: localAuth.tokens.accessToken,
+        tokenExchangeUrl: config.tokenExchangeUrl,
+      });
+    } catch {
+      /* 账号密钥是增强路径，失败时保留手工配对码 */
     }
   }, []);
 
@@ -135,7 +156,26 @@ export function GistSyncBlock() {
       const localAuth = await loadGitHubAuth();
       const access = githubGistAccessFromAuth(localAuth);
       const m = await loadSyncMeta();
-      const pairCode = m.gist?.pairCode && isPairCodeWellFormed(m.gist.pairCode) ? m.gist.pairCode : generatePairCode();
+      let pairCode = m.gist?.pairCode && isPairCodeWellFormed(m.gist.pairCode) ? m.gist.pairCode : "";
+      if (!pairCode) {
+        const config = getGitHubOAuthConfig();
+        if (!config) throw new Error("尚未配置 GitHub 授权与令牌交换服务");
+        try {
+          const recovered = await recoverPairCodeFromAccount({
+            accessToken: access.accessToken,
+            tokenExchangeUrl: config.tokenExchangeUrl,
+            excludeGistIds: m.gist?.excludeGistIds,
+          });
+          if (recovered) {
+            pairCode = recovered.pairCode;
+            const base = m.gist ?? { enabled: true, token: "", gistId: null, pairCode: "" };
+            await saveSyncMeta({ gist: { ...base, enabled: true, pairCode: recovered.pairCode } }, { strict: false });
+          }
+        } catch (error) {
+          throw new Error(`读取账号同步密钥失败：${(error as Error).message}。可稍后重试，或手动输入配对码`);
+        }
+      }
+      if (!pairCode) pairCode = generatePairCode();
       const cfg = {
         enabled: true,
         token: m.gist?.token ?? "",
@@ -178,6 +218,20 @@ export function GistSyncBlock() {
       setMigration(null);
       await refresh();
       toast.success("已切换到 GitHub 登录授权，可立即同步或等待自动同步");
+      void (async () => {
+        try {
+          const config = getGitHubOAuthConfig();
+          const localAuth = await loadGitHubAuth();
+          if (!config || !localAuth) return;
+          await ensureAccountKeyFile({
+            cfg: { ...next, token: localAuth.tokens.accessToken },
+            accessToken: localAuth.tokens.accessToken,
+            tokenExchangeUrl: config.tokenExchangeUrl,
+          });
+        } catch {
+          /* 账号密钥是增强路径，失败时继续用手工配对码 */
+        }
+      })();
     } catch (e) {
       toast.error(`切换失败：${(e as Error).message}`);
     } finally {

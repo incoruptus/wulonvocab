@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { randomBytes } from "node:crypto";
 import { createTokenExchangeHandler } from "../services/github-token-exchange/worker.mjs";
 
 const ENV = {
@@ -7,13 +8,14 @@ const ENV = {
   GITHUB_REPOSITORY_ID: "12345",
   ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000",
   ALLOWED_REDIRECT_URIS: "http://localhost:3000/settings/identity",
+  WULONVOCAB_SYNC_MASTER_SECRET: randomBytes(32).toString("base64url"),
 };
 const ORIGIN = "http://localhost:3000";
 
-function request(path, body, { method = "POST", origin = ORIGIN } = {}) {
+function request(path, body, { method = "POST", origin = ORIGIN, headers = {} } = {}) {
   return new Request(`http://127.0.0.1:8787${path}`, {
     method,
-    headers: { "Content-Type": "application/json", ...(origin ? { Origin: origin } : {}) },
+    headers: { "Content-Type": "application/json", ...(origin ? { Origin: origin } : {}), ...headers },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }
@@ -136,5 +138,60 @@ describe("GitHub 令牌交换服务", () => {
     const response = await handler(request("/exchange", exchangeBody));
     expect(response.status).toBe(500);
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("账号派生密钥要求访问令牌，并对同一账号返回稳定结果", async () => {
+    let userId = 42;
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ id: userId, login: "example-user" }), { status: 200 }));
+    const handler = createTokenExchangeHandler({ env: ENV, fetchImpl });
+
+    const missing = await handler(request("/sync-key", undefined, { headers: {} }));
+    expect(missing.status).toBe(401);
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    const auth = { Authorization: `Bearer ghu_${"a".repeat(36)}` };
+    const first = await handler(request("/sync-key", undefined, { headers: auth }));
+    expect(first.status).toBe(200);
+    expect(first.headers.get("cache-control")).toBe("no-store");
+    const firstBody = await first.json();
+    expect(firstBody.keyVersion).toBe(1);
+    expect(firstBody.key).toMatch(/^[A-Za-z0-9_-]{43}$/);
+
+    const second = await handler(request("/sync-key", undefined, { headers: auth }));
+    expect(await second.json()).toEqual(firstBody);
+
+    userId = 43;
+    const other = await handler(request("/sync-key", undefined, { headers: auth }));
+    expect((await other.json()).key).not.toBe(firstBody.key);
+    expect(fetchImpl).toHaveBeenCalledWith("https://api.github.com/user", expect.objectContaining({
+      headers: expect.objectContaining({ Authorization: `Bearer ghu_${"a".repeat(36)}` }),
+    }));
+  });
+
+  it("账号派生密钥对无效来源、无效令牌与未配置主密钥分别给出明确错误", async () => {
+    const auth = { Authorization: `Bearer ghu_${"b".repeat(36)}` };
+    const denied = await createTokenExchangeHandler({ env: ENV, fetchImpl: vi.fn() })(
+      request("/sync-key", undefined, { headers: auth, origin: "https://evil.example" }),
+    );
+    expect(denied.status).toBe(403);
+
+    const unauthorized = await createTokenExchangeHandler({
+      env: ENV,
+      fetchImpl: vi.fn(async () => new Response(JSON.stringify({ message: "Bad credentials" }), { status: 401 })),
+    })(request("/sync-key", undefined, { headers: auth }));
+    expect(unauthorized.status).toBe(401);
+
+    const unconfiguredEnv = { ...ENV, WULONVOCAB_SYNC_MASTER_SECRET: "" };
+    const unconfigured = await createTokenExchangeHandler({ env: unconfiguredEnv, fetchImpl: vi.fn() })(
+      request("/sync-key", undefined, { headers: auth }),
+    );
+    expect(unconfigured.status).toBe(503);
+  });
+
+  it("预检允许 Authorization 头", async () => {
+    const handler = createTokenExchangeHandler({ env: ENV, fetchImpl: vi.fn() });
+    const preflight = await handler(request("/sync-key", undefined, { method: "OPTIONS" }));
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("access-control-allow-headers")).toContain("Authorization");
   });
 });

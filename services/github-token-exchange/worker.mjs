@@ -40,7 +40,7 @@ function corsHeaders(origin, config) {
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "600",
     Vary: "Origin",
   };
@@ -151,11 +151,65 @@ async function requestProfile(accessToken, fetchImpl) {
   }
 }
 
+const SYNC_KEY_VERSION = 1;
+const SYNC_KEY_SALT = "wulonvocab-sync-v1";
+const SYNC_MASTER_MIN_BYTES = 32;
+
+function decodeBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/g, "");
+  try {
+    const binary = atob(normalized);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+function encodeBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function masterSecretFromEnv(env) {
+  const raw = clean(env.WULONVOCAB_SYNC_MASTER_SECRET, 500);
+  if (!raw) throw new TokenExchangeError(503, "sync_key_unavailable", "账号派生密钥尚未配置");
+  const bytes = decodeBase64Url(raw);
+  if (!bytes || bytes.length < SYNC_MASTER_MIN_BYTES) {
+    throw new TokenExchangeError(503, "sync_key_unavailable", "账号派生密钥配置无效");
+  }
+  return bytes;
+}
+
+async function deriveAccountSyncKey(masterBytes, githubId, version = SYNC_KEY_VERSION) {
+  const encoder = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey("raw", masterBytes, "HKDF", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: encoder.encode(`${SYNC_KEY_SALT}-v${version}`),
+      info: encoder.encode(`github-user:${githubId}`),
+    },
+    baseKey,
+    256,
+  );
+  return encodeBase64Url(new Uint8Array(bits));
+}
+
+function bearerToken(request) {
+  const header = clean(request.headers.get("authorization"), 1000);
+  const match = /^Bearer\s+([A-Za-z0-9._-]{20,500})$/i.exec(header);
+  return match ? match[1] : "";
+}
+
 export function createTokenExchangeHandler({ env = process.env, fetchImpl = fetch } = {}) {
   return async function handle(request) {
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") return json({ ok: true });
-    if (url.pathname !== "/exchange" && url.pathname !== "/refresh") {
+    if (url.pathname !== "/exchange" && url.pathname !== "/refresh" && url.pathname !== "/sync-key") {
       return json({ error: "not_found", message: "接口不存在" }, 404);
     }
 
@@ -171,6 +225,24 @@ export function createTokenExchangeHandler({ env = process.env, fetchImpl = fetc
     if (request.method !== "POST") return json({ error: "method_not_allowed", message: "仅支持 POST" }, 405, cors);
 
     try {
+      if (url.pathname === "/sync-key") {
+        const token = bearerToken(request);
+        if (!token) throw new TokenExchangeError(401, "unauthorized", "缺少 GitHub 访问令牌");
+        const master = masterSecretFromEnv(env);
+        const profileResult = await requestProfile(token, fetchImpl);
+        if (!profileResult.profile) {
+          if (profileResult.status === 401 || profileResult.status === 403) {
+            throw new TokenExchangeError(401, "unauthorized", "GitHub 授权已失效，请重新连接");
+          }
+          if (profileResult.status === 429) {
+            throw new TokenExchangeError(429, "rate_limited", "GitHub 请求过于频繁，请稍后再试");
+          }
+          throw new TokenExchangeError(502, "github_unavailable", "GitHub 资料读取失败，请稍后再试");
+        }
+        const key = await deriveAccountSyncKey(master, profileResult.profile.id);
+        return json({ keyVersion: SYNC_KEY_VERSION, key }, 200, cors);
+      }
+
       const body = await readJson(request);
       requireClient(body, config);
       let params;

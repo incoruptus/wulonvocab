@@ -13,6 +13,7 @@ import type { SyncGistConfig } from "../types";
 
 const API = "https://api.github.com";
 export const GIST_FILE_MAIN = "wulonvocab-sync.json";
+export const GIST_FILE_ACCOUNT_KEY = "wulonvocab-sync-key.json";
 export const GIST_CHUNK_CHARS = 460_000; // 信封为纯 ASCII（base64），字符数≈字节数
 const DESCRIPTION_PREFIX = "WulonVocab 跨端同步";
 
@@ -193,4 +194,35 @@ export async function gistFind(cfg: SyncGistConfig): Promise<GistCandidate[]> {
     .filter((g) => g.files && GIST_FILE_MAIN in g.files && !exclude.has(g.id))
     .map((g) => ({ id: g.id, updatedAt: g.updated_at, exact: (g.description ?? "").includes(tag) }))
     .sort((a, b) => (a.exact !== b.exact ? (a.exact ? -1 : 1) : a.updatedAt < b.updatedAt ? 1 : -1));
+}
+
+/** 新设备尚未持有配对码时，仅凭账号列出所有同步中转站（按最近更新排序）。 */
+export async function gistFindByAccount(cfg: SyncGistConfig): Promise<{ id: string; updatedAt: string }[]> {
+  const list = (await request(cfg, "/gists?per_page=100")) as Array<{
+    id: string;
+    updated_at: string;
+    files?: Record<string, unknown> | null;
+  }>;
+  const exclude = new Set(cfg.excludeGistIds ?? []);
+  return list
+    .filter((g) => g.files && GIST_FILE_MAIN in g.files && !exclude.has(g.id))
+    .map((g) => ({ id: g.id, updatedAt: g.updated_at }))
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+}
+
+/** 读取 Gist 中的一个附加文件（不存在返回 null）。 */
+export async function gistReadFile(cfg: SyncGistConfig, name: string): Promise<string | null> {
+  if (!cfg.gistId) return null;
+  const gist = (await request(cfg, `/gists/${cfg.gistId}`)) as GistResponse;
+  const content = gist.files?.[name]?.content;
+  return typeof content === "string" ? content : null;
+}
+
+/** 只写入一个附加文件，不动主密文与其他文件。 */
+export async function gistWriteFile(cfg: SyncGistConfig, name: string, content: string): Promise<void> {
+  if (!cfg.gistId) throw new Error("同步中转站尚未创建，先同步一次再写入密钥文件");
+  await request(cfg, `/gists/${cfg.gistId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ files: { [name]: { content } } }),
+  });
 }
