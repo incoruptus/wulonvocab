@@ -6,7 +6,7 @@ import { BookOpen, ChevronDown, Cloud, Copy, GitFork, KeyRound, RefreshCw, Rotat
 import { loadGitHubAuth, type GitHubAuthRecord } from "@/lib/githubOAuth";
 import { loadSyncMeta, saveSyncMeta } from "@/lib/sync/meta";
 import { generatePairCode, isPairCodeWellFormed, normalizePairCode } from "@/lib/sync/crypto";
-import { markSyncIdle, markSyncOff, runGistSync, subscribeSyncStatus, type SyncStatus } from "@/lib/sync/engine";
+import { getSyncStatus, markSyncIdle, markSyncOff, markSyncSynced, runGistSync, subscribeSyncStatus, type SyncStatus } from "@/lib/sync/engine";
 import { githubGistAccessFromAuth, inspectGitHubGistMigration, type GitHubGistMigrationPlan } from "@/lib/sync/githubGist";
 import { loadGitHubSyncOptions } from "@/lib/sync/githubSyncOptions";
 import { syncDeps } from "@/components/sync/syncDeps";
@@ -94,9 +94,14 @@ export function GistSyncBlock() {
   const authReady = Boolean(auth && (!auth.tokens.expiresAt || auth.tokens.expiresAt > checkedAt));
 
   useEffect(() => {
-    if (configured) markSyncIdle();
-    else if (hasGistConfig) markSyncOff();
-  }, [configured, hasGistConfig]);
+    if (!configured) {
+      if (hasGistConfig) markSyncOff();
+      return;
+    }
+    if (status.phase === "syncing" || status.phase === "error" || status.phase === "ok") return;
+    if (meta?.lastSyncAt) markSyncSynced(meta.lastSyncAt);
+    else markSyncIdle();
+  }, [configured, hasGistConfig, status.phase, meta?.lastSyncAt]);
 
   const kick = useCallback(async (manual: boolean) => {
     if (manual) setBusy(true);

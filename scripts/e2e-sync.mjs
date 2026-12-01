@@ -103,7 +103,7 @@ async function exportBackup(page) {
     const orig = URL.createObjectURL.bind(URL);
     URL.createObjectURL = (b) => { window.__lastBlob = b; return orig(b); };
   });
-  await page.getByRole("button", { name: "导出备份" }).click();
+  await page.getByRole("button", { name: "导出完整备份" }).click();
   await page.waitForFunction(() => Boolean(window.__lastBlob), { timeout: 20000 });
   return page.evaluate(async () => {
     const text = await window.__lastBlob.text();

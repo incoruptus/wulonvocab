@@ -59,6 +59,12 @@ export function markSyncIdle(): void {
   setStatus({ phase: "idle", at: st.status.at });
 }
 
+/** UI 在已有成功同步记录时恢复徽标，避免每次进入设置页都退回「待同步」 */
+export function markSyncSynced(at: number | null): void {
+  if (st.status.phase === "syncing" || st.status.phase === "error") return;
+  setStatus({ phase: "ok", at });
+}
+
 export function markSyncOff(): void {
   if (st.status.phase === "syncing") return;
   setStatus({ phase: "off", at: st.status.at });
