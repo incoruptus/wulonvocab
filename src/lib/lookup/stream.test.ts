@@ -41,6 +41,7 @@ describe("streamChatCompletionMessage（fetch 桩）", () => {
     const frames = [
       `data: ${JSON.stringify({ choices: [{ delta: { content: "好的" } }] })}\n\n`,
       `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: "c1", function: { name: "add_entries", arguments: '{"entries":[]}' } }] } }] })}\n\n`,
+      `data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 12, completion_tokens: 7 } })}\n\n`,
       "data: [DONE]\n\n",
     ];
     const body = new ReadableStream<Uint8Array>({
@@ -65,6 +66,7 @@ describe("streamChatCompletionMessage（fetch 桩）", () => {
     expect(result.content).toBe("好的");
     expect(result.toolCalls).toHaveLength(1);
     expect(result.toolCalls[0]).toMatchObject({ id: "c1", function: { name: "add_entries", arguments: '{"entries":[]}' } });
+    expect(result.usage).toEqual({ inputTokens: 12, outputTokens: 7 });
   });
 
   it("服务端不支持流式（JSON 响应）→ 降级为一次性 delta", async () => {
@@ -72,7 +74,7 @@ describe("streamChatCompletionMessage（fetch 桩）", () => {
       "fetch",
       vi.fn(
         async () =>
-          new Response(JSON.stringify({ choices: [{ message: { content: "直接回答" } }] }), {
+          new Response(JSON.stringify({ choices: [{ message: { content: "直接回答" } }], usage: { prompt_tokens: 9, completion_tokens: 4 } }), {
             status: 200,
             headers: { "Content-Type": "application/json" },
           }),
@@ -87,5 +89,21 @@ describe("streamChatCompletionMessage（fetch 桩）", () => {
     vi.unstubAllGlobals();
     expect(chunks).toEqual(["直接回答"]);
     expect(result.content).toBe("直接回答");
+    expect(result.usage).toEqual({ inputTokens: 9, outputTokens: 4 });
+  });
+
+  it("429 保留状态与 Retry-After，供调度器冷却", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ error: { message: "rate limited" } }), {
+        status: 429,
+        headers: { "Content-Type": "application/json", "Retry-After": "120" },
+      })),
+    );
+    await expect(streamChatCompletionMessage(
+      { baseUrl: "https://api.example.com/v1", model: "m" },
+      [{ role: "user", content: "hi" }],
+    )).rejects.toMatchObject({ name: "LookupError", status: 429, retryAfterMs: 120_000 });
+    vi.unstubAllGlobals();
   });
 });

@@ -21,7 +21,9 @@ import { buildQueue, entryById, requeueInsertIndex, studyConfigOf, studyOverview
 import { buildQuizQuestion, quizStageOf, type QuizQuestion } from "@/lib/study/quiz";
 import { buildCloze, buildSpellQuestion, gradeProductionAnswer, type ProductionGrade, type ProductionQuestion } from "@/lib/study/production";
 import { loadAiCloze } from "@/lib/study/clozeAi";
-import { loadWordQuizQuestion } from "@/lib/study/quizBank";
+import { loadWordQuizQuestion, prefetchPublicQuizBank } from "@/lib/study/quizBank";
+import { questionsForBook } from "@/lib/study/quizLibrary";
+import { resolvePublicQuizBank } from "@/lib/study/publicQuizBankProvider";
 import { planQuiz } from "@/lib/study/quizMix";
 import { SAMPLE_QUIZ_QUESTIONS } from "@/lib/study/sampleQuizBank";
 import { masteryOf } from "@/lib/study/mastery";
@@ -114,6 +116,8 @@ export function StudySession({
   const applyReview = useAppStore((s) => s.applyReview);
   const undoReview = useAppStore((s) => s.undoReview);
   const setStudyConfig = useAppStore((s) => s.setStudyConfig);
+  const appSettings = useAppStore((s) => s.settings);
+  const quizLibraries = useAppStore((s) => s.quizLibraries);
 
   /** 选择题直选键位（可切换 WEIO / ABCD / 自定义；读取经容错归一化） */
   const rawChoiceKeys = useAppStore((s) => s.settings.choiceKeys);
@@ -218,6 +222,8 @@ export function StudySession({
   const [allowSimilar, setAllowSimilar] = useState(false);
 
   const cfg = studyConfigOf(book);
+  const publicBank = useMemo(() => resolvePublicQuizBank(appSettings), [appSettings]);
+  const publicBankUrl = publicBank.url ?? "";
   const currentItem = queue[0];
   const current = useMemo(() => (queue.length ? entryById(book, queue[0].entryId) : undefined), [book, queue]);
   const newStep: NewWordStep | null = currentItem?.newWord
@@ -227,9 +233,18 @@ export function StudySession({
   const choiceTypesKey = cfg.choiceTypes.join(",");
   const mixWeightsKey = JSON.stringify([cfg.quizMixWeights, cfg.choiceMixWeights]);
 
+  // 公共源只在会话开始或来源变化时预热；卡片先使用缓存或本地题，不同步等待网络。
+  useEffect(() => {
+    if (phase !== "session" || !publicBankUrl || cfg.quizBankSource === "personal") return;
+    const controller = new AbortController();
+    void prefetchPublicQuizBank(publicBankUrl, { signal: controller.signal });
+    return () => controller.abort();
+  }, [phase, publicBankUrl, cfg.quizBankSource]);
+
   // 题目只在切卡或配置变化时重建；评分更新词条不会重排选项。
   useEffect(() => {
     let alive = true;
+    const controller = new AbortController();
     const raf = requestAnimationFrame(() => {
       setQuestionLoading(false);
       setProductionValue("");
@@ -248,16 +263,17 @@ export function StudySession({
           return;
         }
         const state = useAppStore.getState();
-        const source = state.lookupSources.find((item) => item.kind === "ai" && item.enabled)
-          ?? state.lookupSources.find((item) => item.kind === "ai");
-        const bankUrl = state.settings.quizBankUrl?.trim() ?? "";
-        const personalQuestions = book.personalQuizBank;
+        const bankUrl = resolvePublicQuizBank(state.settings).url ?? "";
+        const personalQuestions = questionsForBook(book, state.quizLibraries.length ? state.quizLibraries : quizLibraries);
         if (!cfg.aiWordQuiz && !bankUrl && !personalQuestions?.length && !SAMPLE_QUIZ_QUESTIONS.some((item) => item.word.toLowerCase() === current.headword.toLowerCase())) {
           setQuestion(buildQuizQuestion(current, entries, { forceCorrectIndex: posBagRef.current[0], kinds }));
           return;
         }
         setQuestion(null);
         setQuestionLoading(true);
+        const source = cfg.aiWordQuiz
+          ? state.lookupSources.find((item) => item.kind === "ai" && item.enabled) ?? state.lookupSources.find((item) => item.kind === "ai")
+          : undefined;
         const runtimeSource = source ? await withSourceCredentials(source) : null;
         if (!alive) return;
         void loadWordQuizQuestion(current, entries, kinds, {
@@ -268,6 +284,9 @@ export function StudySession({
           personalQuestions,
           fallbackQuestions: SAMPLE_QUIZ_QUESTIONS,
           forceCorrectIndex: posBagRef.current[0],
+          waitForPublicBank: false,
+          allowLiveAi: false,
+          signal: controller.signal,
         }).then((next) => {
           if (!alive) return;
           setQuestionLoading(false);
@@ -354,10 +373,11 @@ export function StudySession({
     });
     return () => {
       alive = false;
+      controller.abort();
       cancelAnimationFrame(raf);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cfg.quizMode, cfg.aiWordQuiz, cfg.quizBankSource, choiceTypesKey, mixWeightsKey, cfg.spellEnabled, cfg.clozeEnabled, cfg.aiCloze, current?.id, book.id, newStep]);
+  }, [cfg.quizMode, cfg.aiWordQuiz, cfg.quizBankSource, choiceTypesKey, mixWeightsKey, cfg.spellEnabled, cfg.clozeEnabled, cfg.aiCloze, current?.id, book.id, newStep, quizLibraries]);
   const effectiveMode: EffectiveMode = question?.kind === "cloze" || question?.kind === "spell"
     ? question.kind
     : question
@@ -1201,7 +1221,7 @@ export function StudySession({
             ) : questionLoading ? (
               <Card className="w-full max-w-xl py-10 text-center">
                 <div className="t-h-16">正在准备题目…</div>
-                <p className="t-label-13 mt-2 text-gray-800">先查已启用的题库，再按需生成；不可用时会使用词条现有内容。</p>
+                <p className="t-label-13 mt-2 text-gray-800">先使用已缓存或个人题目，公共题库在后台更新，不等待实时 AI。</p>
                 <Button variant="secondary" className="mt-4" onClick={() => navigateCard(1)}>跳过这个词</Button>
               </Card>
             ) : choiceQuestion ? (

@@ -1,4 +1,4 @@
-import { createStore, get, set } from "idb-keyval";
+import { createStore, get, keys, set } from "idb-keyval";
 import type { QuizQuestion } from "./quiz";
 import { quizCacheKey } from "./quizCache";
 
@@ -27,6 +27,16 @@ export async function isQuestionReported(question: QuizQuestion): Promise<boolea
     return Boolean(await get<QuizReport>(questionReportKey(question), store));
   } catch {
     return false;
+  }
+}
+
+export async function listQuizReports(): Promise<QuizReport[]> {
+  try {
+    const reportKeys = await keys(store);
+    const reports = await Promise.all(reportKeys.map(async (key) => get<QuizReport>(key, store)));
+    return reports.filter((report): report is QuizReport => Boolean(report));
+  } catch {
+    return [];
   }
 }
 

@@ -230,6 +230,8 @@ export type SectionValue =
 export type EntryStatus = "new" | "learning" | "mastered";
 /** 词库学习状态：缺省视为 active；暂停/归档仍保留内容与历史。 */
 export type BookStudyState = "active" | "paused" | "archived";
+/** 公共选择题题库提供方；官方为内置默认，自定义可覆盖，off 为显式停用。 */
+export type PublicQuizBankProvider = "official" | "custom" | "off";
 
 export type EntrySourceKind = "manual" | "import" | "lookup" | "ai";
 
@@ -292,8 +294,22 @@ export interface Wordbook {
   study?: import("./study/types").BookStudy;
   /** 命名保存视图：用户数据，随词库同步；临时排序筛选仍留本机 */
   savedViews?: import("./viewPrefs").SavedView[];
-  /** 个人可维护选择题题库：随词库同步，与匿名公共题库分层读取 */
+  /** 当前词库引用的用户级个人题库；首版一词库引用一个题库 */
+  quizLibraryId?: string;
+  /** 旧版本兼容字段；新数据迁移到 quizLibraries 后不再写入 */
   personalQuizBank?: import("./study/quizBank").PersonalQuizQuestion[];
+}
+
+/** 用户级个人选择题题库：不属于任何词库，可被多个词库引用并随加密同步空间传播 */
+export interface QuizLibrary {
+  id: string;
+  name: string;
+  description?: string;
+  questions: import("./study/quizBank").PersonalQuizQuestion[];
+  /** 由旧词库题库迁移而来时保留来源，用于兼容旧题目墓碑 */
+  originBookId?: string;
+  createdAt: number;
+  updatedAt: number;
 }
 
 // ============================================================
@@ -384,6 +400,15 @@ export interface ExportPreset {
   updatedAt: number;
 }
 
+/** 验证后的 GitHub 公开资料；访问令牌与刷新令牌不进入此结构。 */
+export interface GitHubIdentity {
+  githubId: string;
+  login: string;
+  displayName: string;
+  avatarUrl?: string;
+  connectedAt: number;
+}
+
 export interface AppSettings {
   theme: "light" | "dark" | "system";
   accent: AccentId;
@@ -394,8 +419,14 @@ export interface AppSettings {
   choiceKeys?: string[];
   /** 关闭学习会话后的去向（默认词库页） */
   studyExit?: "book" | "learn" | "back";
-  /** 公共 Word Quiz 题库清单 URL（匿名只读；空表示未配置） */
+  /** 公共 Word Quiz 题库提供方：官方 / 自定义 / 显式停用 */
+  publicQuizBankMode?: PublicQuizBankProvider;
+  /** 当前生效的公共题库 URL，保留旧版本兼容；停用或自定义非法时为空 */
   quizBankUrl?: string;
+  /** 用户保存的自定义公共题库地址；切换到官方或停用时仍保留 */
+  customQuizBankUrl?: string;
+  /** 验证后的 GitHub 身份资料；显示名可修改，ID 与登录名来自令牌验证。 */
+  githubIdentity?: GitHubIdentity;
   /** 每日有效提取目标档位：下限 / 目标 / 挑战 */
   goalTier?: "light" | "target" | "challenge";
   /** 是否显示连续学习天数；默认开 */

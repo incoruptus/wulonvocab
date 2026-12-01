@@ -48,7 +48,7 @@ export function SyncGuideDialog({ open, onOpenChange }: { open: boolean; onOpenC
                 <Badge variant="blue" size="sm">推荐</Badge>
               </div>
               <p className="mt-1.5 t-label-12 text-gray-700">
-                借你的 GitHub 免费「Gist」当私密中转站，设置一次，之后打开应用自动对账。
+                借你的 GitHub「Gist」作为加密中转站，设置一次，之后打开应用自动对账。
                 内容先加密再上传，中转站看到的只是一串密文。
               </p>
             </div>

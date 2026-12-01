@@ -8,8 +8,10 @@ import type {
   EntryStatus,
   ExportPreset,
   ExportSettings,
+  GitHubIdentity,
   LocalDictMeta,
   LookupSourceConfig,
+  QuizLibrary,
   SectionDef,
   SectionOptions,
   SectionType,
@@ -31,8 +33,26 @@ import { historyOf, withHistory } from "./history";
 import { uid } from "./utils";
 import { replaceReviewLog, writeReviewLog, type ReviewLogContext } from "./study/reviewLog";
 import { clearBookViewState, mergeSavedViews, normalizeViewPrefs, type SavedView, type ViewPrefs } from "./viewPrefs";
+import { BACKUP_FORMAT, BACKUP_VERSION, parseBackupCore } from "./backupCore";
 import { sanitizeSuspension, suspensionForDays } from "./study/leech";
 import { mergePersonalQuizQuestions, type PersonalQuizQuestion } from "./study/quizBank";
+import {
+  normalizeGitHubIdentity,
+  normalizeGitHubIdentitySettings,
+  updateGitHubIdentityDisplayName,
+} from "./githubIdentity";
+import {
+  addQuizContributionReport,
+  applyPersonalQuizContributionEdit,
+  normalizeQuizContribution,
+  transitionQuizContribution,
+  type QuizContributionReportKind,
+} from "./study/quizContribution";
+import { isQuizLibrary, migrateQuizLibraries } from "./study/quizLibrary";
+import {
+  normalizePublicQuizBankSettings,
+  OFFICIAL_PUBLIC_QUIZ_BANK_URL,
+} from "./study/publicQuizBankProvider";
 import {
   deleteSourceCredentials,
   migrateLegacyLookupCredentials,
@@ -50,9 +70,9 @@ const pending = new Map<string, string>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let writeFailureNotified = false;
 
-function flushWrites() {
+function flushWrites(): Promise<boolean> {
   flushTimer = null;
-  if (!pending.size) return;
+  if (!pending.size) return Promise.resolve(true);
   const jobs: Promise<boolean>[] = [];
   for (const [name, value] of pending) {
     jobs.push(
@@ -76,24 +96,26 @@ function flushWrites() {
   }
   pending.clear();
   // 多标签页同步：写入成功后广播，其它空闲标签页自行 rehydrate
+  const result = Promise.all(jobs);
   if (typeof window !== "undefined") {
-    void Promise.all(jobs).then((rs) => {
+    void result.then((rs) => {
       if (rs.some(Boolean)) tabChannel?.postMessage({ type: "state-updated" });
     });
   }
+  return result.then((rs) => rs.every(Boolean));
 }
 
 function scheduleWrite(name: string, value: string) {
   pending.set(name, value);
   if (typeof window === "undefined") return;
   if (flushTimer) clearTimeout(flushTimer);
-  flushTimer = setTimeout(flushWrites, 400);
+  flushTimer = setTimeout(() => { void flushWrites(); }, 400);
 }
 
 /** 关键写入（学习评分等）即时落盘，不等防抖 */
-function flushSoon() {
+function flushSoon(): Promise<boolean> {
   if (flushTimer) clearTimeout(flushTimer);
-  flushWrites();
+  return flushWrites();
 }
 
 if (typeof window !== "undefined") {
@@ -111,15 +133,38 @@ const idbStorage: StateStorage = {
     if (!v) return null;
     if (name !== "wulonvocab-v1") return v;
     try {
-      const parsed = JSON.parse(v) as { state?: { lookupSources?: LookupSourceConfig[] } };
-      if (!Array.isArray(parsed.state?.lookupSources)) return v;
-      const lookupSources = await migrateLegacyLookupCredentials(parsed.state.lookupSources);
-      const sanitized = JSON.stringify({ ...parsed, state: { ...parsed.state, lookupSources } });
-      await idbSet(name, sanitized); // 立即擦除主库中的旧凭据副本，不等下一次防抖写入
+      const parsed = JSON.parse(v) as {
+        state?: { settings?: AppSettings; lookupSources?: LookupSourceConfig[]; books?: Wordbook[]; quizLibraries?: QuizLibrary[] };
+      };
+      let changed = false;
+      let lookupSources = parsed.state?.lookupSources;
+      let settings = parsed.state?.settings;
+      let books = parsed.state?.books;
+      let quizLibraries = parsed.state?.quizLibraries ?? [];
+      if (Array.isArray(books)) {
+        const migrated = migrateQuizLibraries(books, quizLibraries);
+        if (migrated.changed) changed = true;
+        books = migrated.books;
+        quizLibraries = migrated.quizLibraries;
+      }
+      if (Array.isArray(lookupSources)) {
+        const migrated = await migrateLegacyLookupCredentials(lookupSources);
+        if (JSON.stringify(migrated) !== JSON.stringify(lookupSources)) changed = true;
+        lookupSources = migrated;
+      }
+      if (settings && typeof settings === "object") {
+        const publicSettings = normalizePublicQuizBankSettings(settings);
+        const migrated = normalizeGitHubIdentitySettings(publicSettings);
+        if (JSON.stringify(migrated) !== JSON.stringify(settings)) changed = true;
+        settings = migrated;
+      }
+      if (!changed) return v;
+      const sanitized = JSON.stringify({ ...parsed, state: { ...parsed.state, lookupSources, settings, books, quizLibraries } });
+      await idbSet(name, sanitized); // 迁移结果立即擦除旧副本，不等下一次防抖写入
       return sanitized;
     } catch (error) {
-      // 保留旧值，避免迁移失败时丢 Key；本次运行结束前仍会重试。
-      console.error("[wulonvocab] 数据源凭据迁移失败：", error);
+      // 保留旧值，避免迁移失败时丢数据；本次运行结束前仍会重试。
+      console.error("[wulonvocab] 本地数据迁移失败：", error);
       return v;
     }
   },
@@ -199,11 +244,17 @@ const DEFAULT_SETTINGS: AppSettings = {
   lastBookId: null,
   choiceKeys: ["w", "e", "i", "o"],
   studyExit: "book",
+  publicQuizBankMode: "official",
+  quizBankUrl: OFFICIAL_PUBLIC_QUIZ_BANK_URL,
   goalTier: "target",
   streakEnabled: true,
   dayBoundaryHour: 4,
   updatedAt: 0,
 };
+
+function normalizeAppSettings(settings: AppSettings): AppSettings {
+  return normalizeGitHubIdentitySettings(normalizePublicQuizBankSettings(settings));
+}
 
 /* ============================================================
    Store
@@ -214,6 +265,7 @@ type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]>
 export interface AppStore {
   hydrated: boolean;
   books: Wordbook[];
+  quizLibraries: QuizLibrary[];
   settings: AppSettings;
   lookupSources: LookupSourceConfig[];
   dictionaries: LocalDictMeta[];
@@ -234,10 +286,22 @@ export interface AppStore {
   /** 将旧独立 IDB 中的保存视图迁入主 store，按 id 合并且不覆盖较新版本 */
   importLegacySavedViews: (bookId: string, views: SavedView[]) => void;
   replaceBook: (book: Wordbook) => void;
-  /** 个人题库：随词库同步；保存与删除均使用稳定 ID 和墓碑。 */
-  savePersonalQuizQuestion: (bookId: string, question: PersonalQuizQuestion) => void;
-  deletePersonalQuizQuestion: (bookId: string, questionId: string) => void;
-  importPersonalQuizQuestions: (bookId: string, questions: PersonalQuizQuestion[]) => void;
+  /** 用户级个人题库：归当前用户所有，可被多个词库引用并随同步空间传播 */
+  createQuizLibrary: (name: string) => string;
+  updateQuizLibrary: (id: string, patch: Partial<Pick<QuizLibrary, "name" | "description">>) => void;
+  deleteQuizLibrary: (id: string) => void;
+  restoreQuizLibrary: (library: QuizLibrary) => void;
+  setBookQuizLibrary: (bookId: string, libraryId: string | null) => void;
+  /** 个人题库：参数为题库 ID；保存与删除使用稳定 ID 和墓碑 */
+  savePersonalQuizQuestion: (libraryId: string, question: PersonalQuizQuestion) => void;
+  deletePersonalQuizQuestion: (libraryId: string, questionId: string) => void;
+  /** 记录逐题纠错或撤回意图；只在本地与加密同步空间传播，不直接上传。 */
+  addQuizContributionReport: (libraryId: string, questionId: string, kind: QuizContributionReportKind, reason: string) => string | null;
+  /** 已发布题可停止后续同步；不允许从停止状态恢复。 */
+  stopPersonalQuizContribution: (libraryId: string, questionId: string) => boolean;
+  importPersonalQuizQuestions: (libraryId: string, questions: PersonalQuizQuestion[]) => void;
+  movePersonalQuizQuestions: (fromLibraryId: string, toLibraryId: string, questionIds: string[]) => void;
+  copyPersonalQuizQuestions: (libraryId: string, questionIds: string[]) => void;
   setLastBook: (id: string | null) => void;
 
   // Schema（动态字段）
@@ -337,14 +401,27 @@ export interface AppStore {
 
   // 应用设置
   setSettings: (patch: Partial<AppSettings>) => Promise<boolean> | null;
+  connectGitHubIdentity: (identity: GitHubIdentity) => void;
+  updateGitHubDisplayName: (displayName: string) => void;
+  disconnectGitHubIdentity: () => void;
 
   // 备份
   exportBackupJson: () => string;
-  importBackupJson: (json: string) => { ok: boolean; error?: string; books?: number; warnings?: string[] };
+  importBackupJson: (json: string) => Promise<{ ok: boolean; error?: string; books?: number; warnings?: string[] }>;
 }
 
 function patchBook(books: Wordbook[], id: string, fn: (book: Wordbook) => Wordbook): Wordbook[] {
   return books.map((b) => (b.id === id ? { ...fn(b), updatedAt: Date.now() } : b));
+}
+
+function patchQuizLibrary(libraries: QuizLibrary[], id: string, fn: (library: QuizLibrary) => QuizLibrary): QuizLibrary[] {
+  return libraries.map((library) => library.id === id ? { ...fn(library), updatedAt: Date.now() } : library);
+}
+
+function unlinkQuizLibrary(book: Wordbook): Wordbook {
+  const next = { ...book };
+  delete next.quizLibraryId;
+  return next;
 }
 
 /** 预设落库前的净化：规范化设置并剥掉「书籍专属」的封面题名（套用到别的词库时自动回退为词库名） */
@@ -366,6 +443,11 @@ async function alignTombstones(restored: Record<string, unknown>, replaced: Reco
     const entries = new Map<string, Set<string>>();
     const savedViews = new Map<string, Set<string>>();
     const personalQuiz = new Map<string, Set<string>>();
+    const quizLibraryIds = new Set(((snap.quizLibraries ?? []) as QuizLibrary[]).map((library) => library.id));
+    const quizQuestions = new Map<string, Set<string>>();
+    for (const library of (snap.quizLibraries ?? []) as QuizLibrary[]) {
+      quizQuestions.set(library.id, new Set(library.questions.map((question) => question.id)));
+    }
     for (const b of books) {
       entries.set(b.id, new Set(b.entries.map((e) => e.id)));
       savedViews.set(b.id, new Set((b.savedViews ?? []).map((view) => view.id)));
@@ -373,14 +455,14 @@ async function alignTombstones(restored: Record<string, unknown>, replaced: Reco
     }
     const sourceIds = new Set(((snap.lookupSources ?? []) as LookupSourceConfig[]).map((s) => s.id));
     const presetIds = new Set(((snap.exportPresets ?? []) as ExportPreset[]).map((p) => p.id));
-    return { bookIds, entries, savedViews, personalQuiz, sourceIds, presetIds };
+    return { bookIds, entries, savedViews, personalQuiz, quizLibraryIds, quizQuestions, sourceIds, presetIds };
   };
   try {
     const a = ids(restored);
     const b = ids(replaced);
     const at = Date.now();
     const dead: Array<Omit<SyncTombstone, "deviceId">> = [];
-    const back: Array<{ kind: SyncTombstone["kind"]; id: string; bookId?: string }> = [];
+    const back: Array<{ kind: SyncTombstone["kind"]; id: string; bookId?: string; libraryId?: string }> = [];
     for (const id of b.bookIds) if (!a.bookIds.has(id)) dead.push({ kind: "book", id, deletedAt: at });
     for (const id of a.bookIds) if (!b.bookIds.has(id)) back.push({ kind: "book", id });
     for (const [bid, setB] of b.entries) {
@@ -400,6 +482,24 @@ async function alignTombstones(restored: Record<string, unknown>, replaced: Reco
       if (!setA) continue;
       for (const questionId of setB) if (!setA.has(questionId)) dead.push({ kind: "personalQuiz", id: questionId, bookId: bid, deletedAt: at });
       for (const questionId of setA) if (!setB.has(questionId)) back.push({ kind: "personalQuiz", id: questionId, bookId: bid });
+    }
+    for (const id of b.quizLibraryIds) {
+      if (!a.quizLibraryIds.has(id)) {
+        dead.push({ kind: "quizLibrary", id, deletedAt: at });
+        for (const questionId of b.quizQuestions.get(id) ?? []) dead.push({ kind: "personalQuiz", id: questionId, libraryId: id, deletedAt: at });
+      }
+    }
+    for (const id of a.quizLibraryIds) {
+      if (!b.quizLibraryIds.has(id)) {
+        back.push({ kind: "quizLibrary", id });
+        for (const questionId of a.quizQuestions.get(id) ?? []) back.push({ kind: "personalQuiz", id: questionId, libraryId: id });
+      }
+    }
+    for (const [libraryId, setB] of b.quizQuestions) {
+      const setA = a.quizQuestions.get(libraryId);
+      if (!setA) continue; // 整个题库的墓碑已覆盖
+      for (const questionId of setB) if (!setA.has(questionId)) dead.push({ kind: "personalQuiz", id: questionId, libraryId, deletedAt: at });
+      for (const questionId of setA) if (!setB.has(questionId)) back.push({ kind: "personalQuiz", id: questionId, libraryId });
     }
     for (const id of b.sourceIds) if (!a.sourceIds.has(id)) dead.push({ kind: "lookupSource", id, deletedAt: at });
     for (const id of a.sourceIds) if (!b.sourceIds.has(id)) back.push({ kind: "lookupSource", id });
@@ -434,6 +534,7 @@ export const useAppStore = create<AppStore>()(
       lookupSources: DEFAULT_LOOKUP_SOURCES,
       dictionaries: [],
       exportPresets: [],
+      quizLibraries: [],
 
       setHydrated: (v) => set({ hydrated: v }),
 
@@ -520,31 +621,166 @@ export const useAppStore = create<AppStore>()(
         flushSoon(); // 导入后可能立即跳转或关页，关键内容不等防抖
       },
 
-      savePersonalQuizQuestion: (bookId, question) => {
-        const saved = { ...question, id: question.id || uid(), updatedAt: Date.now() };
-        set((s) => ({ books: patchBook(s.books, bookId, (b) => ({
-          ...b,
-          personalQuizBank: mergePersonalQuizQuestions(b.personalQuizBank ?? [], [saved]),
+      createQuizLibrary: (name) => {
+        const id = uid();
+        const now = Date.now();
+        const library: QuizLibrary = { id, name: name.trim().slice(0, 40) || "个人题库", questions: [], createdAt: now, updatedAt: now };
+        set((s) => ({ quizLibraries: [library, ...s.quizLibraries] }));
+        requestSyncSoon(3000);
+        return id;
+      },
+
+      updateQuizLibrary: (id, patch) => {
+        if (!get().quizLibraries.some((library) => library.id === id)) return;
+        set((s) => ({ quizLibraries: patchQuizLibrary(s.quizLibraries, id, (library) => ({
+          ...library,
+          ...(patch.name !== undefined ? { name: patch.name.trim().slice(0, 40) || library.name } : {}),
+          ...(patch.description !== undefined ? { description: patch.description.trim().slice(0, 240) } : {}),
         })) }));
-        void clearTombstonesFor([{ kind: "personalQuiz", id: saved.id, bookId }]);
         requestSyncSoon(3000);
       },
 
-      deletePersonalQuizQuestion: (bookId, questionId) => {
-        set((s) => ({ books: patchBook(s.books, bookId, (b) => ({
-          ...b,
-          personalQuizBank: (b.personalQuizBank ?? []).filter((question) => question.id !== questionId),
-        })) }));
-        void recordTombstones([{ kind: "personalQuiz", id: questionId, bookId, deletedAt: Date.now() }]);
+      deleteQuizLibrary: (id) => {
+        const library = get().quizLibraries.find((item) => item.id === id);
+        if (!library) return;
+        const at = Date.now();
+        set((s) => ({
+          quizLibraries: s.quizLibraries.filter((item) => item.id !== id),
+          books: s.books.map((book) => book.quizLibraryId === id ? { ...unlinkQuizLibrary(book), updatedAt: at } : book),
+        }));
+        void recordTombstones([
+          { kind: "quizLibrary", id, deletedAt: at },
+          ...library.questions.map((question) => ({ kind: "personalQuiz" as const, id: question.id, libraryId: id, deletedAt: at })),
+        ]);
         requestSyncSoon(3000);
       },
 
-      importPersonalQuizQuestions: (bookId, questions) => {
-        set((s) => ({ books: patchBook(s.books, bookId, (b) => ({
-          ...b,
-          personalQuizBank: mergePersonalQuizQuestions(b.personalQuizBank ?? [], questions),
+      restoreQuizLibrary: (library) => {
+        if (!isQuizLibrary(library)) return;
+        set((s) => ({ quizLibraries: s.quizLibraries.some((item) => item.id === library.id) ? s.quizLibraries : [library, ...s.quizLibraries] }));
+        void clearTombstonesFor([
+          { kind: "quizLibrary", id: library.id },
+          ...library.questions.map((question) => ({ kind: "personalQuiz" as const, id: question.id, libraryId: library.id })),
+        ]);
+        requestSyncSoon(3000);
+      },
+
+      setBookQuizLibrary: (bookId, libraryId) => {
+        if (libraryId && !get().quizLibraries.some((library) => library.id === libraryId)) return;
+        set((s) => ({ books: patchBook(s.books, bookId, (book) => libraryId
+          ? { ...book, quizLibraryId: libraryId }
+          : unlinkQuizLibrary(book)) }));
+        requestSyncSoon(3000);
+      },
+
+      savePersonalQuizQuestion: (libraryId, question) => {
+        const at = Date.now();
+        const previous = get().quizLibraries.find((library) => library.id === libraryId)?.questions.find((item) => item.id === question.id);
+        const saved = applyPersonalQuizContributionEdit(previous, { ...question, id: question.id || uid(), updatedAt: at });
+        set((s) => ({ quizLibraries: patchQuizLibrary(s.quizLibraries, libraryId, (library) => ({
+          ...library,
+          questions: mergePersonalQuizQuestions(library.questions, [saved]),
         })) }));
-        void clearTombstonesFor(questions.map((question) => ({ kind: "personalQuiz" as const, id: question.id, bookId })));
+        void clearTombstonesFor([{ kind: "personalQuiz", id: saved.id, libraryId }]);
+        requestSyncSoon(3000);
+      },
+
+      addQuizContributionReport: (libraryId, questionId, kind, reason) => {
+        const at = Date.now();
+        const id = uid();
+        let savedId: string | null = null;
+        set((s) => ({ quizLibraries: patchQuizLibrary(s.quizLibraries, libraryId, (library) => {
+          const current = library.questions.find((question) => question.id === questionId);
+          if (!current) return library;
+          try {
+            const saved = addQuizContributionReport(current, { id, kind, reason, at });
+            savedId = id;
+            return { ...library, questions: mergePersonalQuizQuestions(library.questions, [{ ...saved, updatedAt: at }]) };
+          } catch {
+            return library;
+          }
+        }) }));
+        if (savedId) requestSyncSoon(3000);
+        return savedId;
+      },
+
+      stopPersonalQuizContribution: (libraryId, questionId) => {
+        const at = Date.now();
+        let stopped = false;
+        set((s) => ({ quizLibraries: patchQuizLibrary(s.quizLibraries, libraryId, (library) => {
+          const current = library.questions.find((question) => question.id === questionId);
+          if (!current) return library;
+          const contribution = normalizeQuizContribution(current.contribution);
+          if (contribution.status !== "published") return library;
+          stopped = true;
+          return {
+            ...library,
+            questions: mergePersonalQuizQuestions(library.questions, [{
+              ...current,
+              contribution: transitionQuizContribution(contribution, "stopped"),
+              updatedAt: at,
+            }]),
+          };
+        }) }));
+        if (stopped) requestSyncSoon(3000);
+        return stopped;
+      },
+
+      deletePersonalQuizQuestion: (libraryId, questionId) => {
+        const at = Date.now();
+        set((s) => ({ quizLibraries: patchQuizLibrary(s.quizLibraries, libraryId, (library) => ({
+          ...library,
+          questions: library.questions.filter((question) => question.id !== questionId),
+        })) }));
+        void recordTombstones([{ kind: "personalQuiz", id: questionId, libraryId, deletedAt: at }]);
+        requestSyncSoon(3000);
+      },
+
+      importPersonalQuizQuestions: (libraryId, questions) => {
+        if (!questions.length) return;
+        set((s) => ({ quizLibraries: patchQuizLibrary(s.quizLibraries, libraryId, (library) => ({
+          ...library,
+          questions: mergePersonalQuizQuestions(library.questions, questions),
+        })) }));
+        void clearTombstonesFor(questions.map((question) => ({ kind: "personalQuiz" as const, id: question.id, libraryId })));
+        requestSyncSoon(3000);
+      },
+
+      movePersonalQuizQuestions: (fromLibraryId, toLibraryId, questionIds) => {
+        if (fromLibraryId === toLibraryId || !questionIds.length) return;
+        const ids = new Set(questionIds);
+        const source = get().quizLibraries.find((library) => library.id === fromLibraryId);
+        const target = get().quizLibraries.find((library) => library.id === toLibraryId);
+        if (!source || !target) return;
+        const moved = source.questions.filter((question) => ids.has(question.id));
+        const at = Date.now();
+        set((s) => ({
+          quizLibraries: s.quizLibraries.map((library) => library.id === fromLibraryId
+            ? { ...library, questions: library.questions.filter((question) => !ids.has(question.id)), updatedAt: at }
+            : library.id === toLibraryId
+              ? { ...library, questions: mergePersonalQuizQuestions(library.questions, moved), updatedAt: at }
+              : library),
+        }));
+        void recordTombstones(moved.map((question) => ({ kind: "personalQuiz" as const, id: question.id, libraryId: fromLibraryId, deletedAt: at })));
+        void clearTombstonesFor(moved.map((question) => ({ kind: "personalQuiz" as const, id: question.id, libraryId: toLibraryId })));
+        requestSyncSoon(3000);
+      },
+
+      copyPersonalQuizQuestions: (libraryId, questionIds) => {
+        const ids = new Set(questionIds);
+        const source = get().quizLibraries.find((library) => library.id === libraryId);
+        if (!source) return;
+        const at = Date.now();
+        const copies = source.questions.filter((question) => ids.has(question.id)).map((question) => {
+          const { contribution: _contribution, reports: _reports, ...content } = question;
+          void _contribution;
+          void _reports;
+          return { ...content, options: question.options.map((option) => ({ ...option })), id: uid(), updatedAt: at, contribution: { status: "private" as const, revision: 1 } };
+        });
+        set((s) => ({ quizLibraries: patchQuizLibrary(s.quizLibraries, libraryId, (library) => ({
+          ...library,
+          questions: mergePersonalQuizQuestions(library.questions, copies),
+        })) }));
         requestSyncSoon(3000);
       },
 
@@ -1231,9 +1467,15 @@ export const useAppStore = create<AppStore>()(
       applySyncState: async (next) => {
         const endHist = historyOf(api)?.suppress(); // 远端合并不进入本地撤销栈
         try {
+          const migrated = migrateQuizLibraries(next.books, next.quizLibraries ?? []);
           set((s) => ({
-            books: next.books,
-            settings: { ...next.settings, ...pickLocalSettings(s.settings), lastBookId: s.settings.lastBookId },
+            books: migrated.books,
+            quizLibraries: migrated.quizLibraries,
+            settings: normalizeAppSettings({
+              ...next.settings,
+              ...pickLocalSettings(s.settings),
+              lastBookId: s.settings.lastBookId,
+            }),
             lookupSources: stripLookupSourceCredentials(next.lookupSources),
             dictionaries: next.dictionaries,
             exportPresets: next.exportPresets ?? [],
@@ -1257,134 +1499,82 @@ export const useAppStore = create<AppStore>()(
       removeDictionary: (id) => set((s) => ({ dictionaries: s.dictionaries.filter((d) => d.id !== id) })),
 
       setSettings: (patch) => {
+        const apply = (s: AppStore) => ({
+          settings: normalizeAppSettings({ ...s.settings, ...patch }),
+        });
         if (!hasSyncedSettingChange(patch)) {
           // 设备本地字段（明暗 / 强调色 / 最近词库）：不 bump、不推送、不参与冲突
-          set((s) => ({ settings: { ...s.settings, ...patch } }));
+          set((s) => apply(s));
           return null;
         }
-        set((s) => ({ settings: { ...s.settings, ...patch, updatedAt: Date.now() } }));
+        set((s) => ({ settings: { ...apply(s).settings, updatedAt: Date.now() } }));
         return requestSyncNow(); // 设置变更立即上云；返回确认 Promise 供控件加载态
       },
 
-      exportBackupJson: () => {
-        const { books, settings, lookupSources, dictionaries, exportPresets } = get();
-        return JSON.stringify(
-          {
-            format: "wulonvocab-backup",
-            version: 1,
-            exportedAt: new Date().toISOString(),
-            books,
-            settings,
-            lookupSources: stripLookupSourceCredentials(lookupSources),
-            dictionaries,
-            exportPresets,
-          },
-          null,
-          2,
-        );
+      connectGitHubIdentity: (identity) => {
+        const normalized = normalizeGitHubIdentity(identity);
+        if (!normalized) return;
+        set((s) => ({ settings: { ...s.settings, githubIdentity: normalized, updatedAt: Date.now() } }));
+        requestSyncSoon(3000);
       },
 
-      importBackupJson: (json) => {
+      updateGitHubDisplayName: (displayName) => {
+        set((s) => {
+          if (!s.settings.githubIdentity) return s;
+          return {
+            settings: {
+              ...s.settings,
+              githubIdentity: updateGitHubIdentityDisplayName(s.settings.githubIdentity, displayName),
+              updatedAt: Date.now(),
+            },
+          };
+        });
+        requestSyncSoon(3000);
+      },
+
+      disconnectGitHubIdentity: () => {
+        set((s) => {
+          const { githubIdentity: _removed, ...rest } = s.settings;
+          void _removed;
+          return { settings: { ...rest, updatedAt: Date.now() } };
+        });
+        requestSyncSoon(3000);
+      },
+
+      exportBackupJson: () => {
+        const { books, quizLibraries, settings, lookupSources, dictionaries, exportPresets } = get();
+        return JSON.stringify({
+          format: BACKUP_FORMAT,
+          version: BACKUP_VERSION,
+          exportedAt: new Date().toISOString(),
+          books,
+          settings: normalizeAppSettings(settings),
+          lookupSources: stripLookupSourceCredentials(lookupSources),
+          dictionaries,
+          exportPresets,
+          quizLibraries,
+        });
+      },
+
+      importBackupJson: async (json) => {
         // 整库恢复：不进入撤销栈（先清历史，恢复后从新状态起记）
         const endHist = historyOf(api)?.suppress();
         historyOf(api)?.clear();
         try {
-        try {
-          const data = JSON.parse(json) as Record<string, unknown>;
-          if (data.format !== "wulonvocab-backup" || !Array.isArray(data.books)) {
-            return { ok: false, error: "不是有效的 WulonVocab 备份文件" };
-          }
-          // 结构校验与归一化：畸形词库跳过、重复 id 去重、缺省字段补齐（防后续渲染崩溃）
-          const seen = new Set<string>();
-          let dropped = 0;
-          const books: Wordbook[] = [];
-          for (const raw of data.books as unknown[]) {
-            const b = raw as Partial<Wordbook>;
-            if (
-              !b ||
-              typeof b !== "object" ||
-              typeof b.id !== "string" ||
-              typeof b.name !== "string" ||
-              !Array.isArray(b.entries) ||
-              !b.schema ||
-              !Array.isArray((b.schema as { sections?: unknown }).sections)
-            ) {
-              dropped += 1;
-              continue;
-            }
-            if (seen.has(b.id)) {
-              dropped += 1;
-              continue;
-            }
-            seen.add(b.id);
-            const entries = (b.entries as unknown[])
-              .filter(
-                (e): e is Entry =>
-                  Boolean(e) &&
-                  typeof e === "object" &&
-                  typeof (e as Entry).id === "string" &&
-                  typeof (e as Entry).headword === "string",
-              )
-              .map((e) => ({
-                ...e,
-                tags: Array.isArray(e.tags) ? e.tags : [],
-                values: e.values && typeof e.values === "object" ? e.values : {},
-                suspension: sanitizeSuspension(e.suspension),
-              }));
-            const exportSettings = mergeExportSettings(
-              defaultExportSettings(b.name),
-              (b.exportSettings ?? {}) as DeepPartial<ExportSettings>,
-            );
-            books.push({ ...(b as Wordbook), entries, exportSettings });
-          }
-          if (!books.length) return { ok: false, error: "备份里没有可用的词库" };
-          const rawSources = Array.isArray(data.lookupSources) ? (data.lookupSources as unknown[]) : [];
-          const lookupSources = rawSources.filter(
-            (s): s is LookupSourceConfig =>
-              Boolean(s) && typeof s === "object" && typeof (s as LookupSourceConfig).id === "string",
-          );
-          const rawDicts = Array.isArray(data.dictionaries) ? (data.dictionaries as unknown[]) : [];
-          const dictionaries = rawDicts.filter(
-            (d): d is LocalDictMeta =>
-              Boolean(d) && typeof d === "object" && typeof (d as LocalDictMeta).id === "string",
-          );
-          const rawPresets = Array.isArray(data.exportPresets) ? (data.exportPresets as unknown[]) : [];
-          const exportPresets: ExportPreset[] = [];
-          for (const raw of rawPresets) {
-            const p = raw as Partial<ExportPreset>;
-            if (!p || typeof p !== "object" || typeof p.id !== "string" || typeof p.name !== "string" || !p.settings) continue;
-            exportPresets.push({
-              id: p.id,
-              name: p.name,
-              settings: sanitizePresetSettings(mergeExportSettings(defaultExportSettings(""), p.settings as DeepPartial<ExportSettings>)),
-              createdAt: typeof p.createdAt === "number" ? p.createdAt : Date.now(),
-              updatedAt: typeof p.updatedAt === "number" ? p.updatedAt : Date.now(),
-            });
-          }
+          const { data, warnings } = parseBackupCore(json);
           set({
-            books,
-            settings: {
-              ...DEFAULT_SETTINGS,
-              ...(typeof data.settings === "object" && data.settings ? (data.settings as Partial<AppSettings>) : {}),
-            },
-            lookupSources: stripLookupSourceCredentials(lookupSources),
-            dictionaries,
-            exportPresets,
+            books: data.books,
+            quizLibraries: data.quizLibraries,
+            settings: normalizeAppSettings({ ...DEFAULT_SETTINGS, ...data.settings }),
+            lookupSources: data.lookupSources,
+            dictionaries: data.dictionaries,
+            exportPresets: data.exportPresets,
           });
-          flushSoon();
-          const warnings = dropped ? [`已跳过 ${dropped} 个结构异常或重复的词库`] : [];
-          if (rawSources.some((source) => {
-            const config = (source as Partial<LookupSourceConfig>)?.config;
-            return config && ("apiKey" in config || "headers" in config);
-          })) warnings.push("备份中的 API Key 与请求头已忽略，请在本机重新填写");
-          return {
-            ok: true,
-            books: books.length,
-            ...(warnings.length ? { warnings } : {}),
-          };
-        } catch (e) {
-          return { ok: false, error: (e as Error).message };
-        }
+          const persisted = await flushSoon();
+          if (!persisted) return { ok: false, error: "主账户数据写入 IndexedDB 失败，请检查浏览器存储空间后重试" };
+          return { ok: true, books: data.books.length, ...(warnings.length ? { warnings } : {}) };
+        } catch (error) {
+          return { ok: false, error: (error as Error).message };
         } finally {
           endHist?.();
         }
@@ -1394,7 +1584,7 @@ export const useAppStore = create<AppStore>()(
       redoHistory: () => historyOf(api)?.redo(),
     }),
     {
-      keys: ["books", "lookupSources", "dictionaries", "exportPresets"],
+      keys: ["books", "quizLibraries", "lookupSources", "dictionaries", "exportPresets"],
       limit: 40,
       coalesceMs: 500,
       onRestore: (restored, replaced) => {
@@ -1413,6 +1603,7 @@ export const useAppStore = create<AppStore>()(
         lookupSources: stripLookupSourceCredentials(s.lookupSources),
         dictionaries: s.dictionaries,
         exportPresets: s.exportPresets,
+        quizLibraries: s.quizLibraries,
       }),
     },
   ),

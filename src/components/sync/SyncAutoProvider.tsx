@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { loadSyncMeta } from "@/lib/sync/meta";
 import { runGistSync } from "@/lib/sync/engine";
+import { loadGitHubSyncOptions } from "@/lib/sync/githubSyncOptions";
 import { autoSyncState, registerSyncDeps } from "@/lib/sync/auto";
 import { syncDeps } from "@/components/sync/syncDeps";
 
@@ -27,10 +28,10 @@ export function SyncAutoProvider() {
       try {
         const meta = await loadSyncMeta();
         const gist = meta.gist;
-        if (!gist?.enabled || !gist.token || !gist.pairCode) return;
+        if (!gist?.enabled || !gist.pairCode) return;
         if (gist.backoffUntil && Date.now() < gist.backoffUntil) return;
         autoSyncState().lastAutoAt = Date.now();
-        await runGistSync(syncDeps);
+        await runGistSync(syncDeps, await loadGitHubSyncOptions(gist));
       } catch {
         /* 引擎已广播错误状态并记录退避 */
       }

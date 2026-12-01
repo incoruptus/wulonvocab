@@ -1,6 +1,7 @@
 import { createStore, del, get, keys, set } from "idb-keyval";
 import { uid } from "../utils";
 import type { SyncDeviceInfo, SyncMeta, SyncTombstone } from "./types";
+import { syncTombstoneKey } from "./types";
 
 /**
  * 同步元数据（独立 IDB，key 前缀 wulonvocab-sync-v1:）
@@ -43,12 +44,13 @@ export async function loadSyncMeta(): Promise<SyncMeta> {
   return meta;
 }
 
-export async function saveSyncMeta(patch: Partial<SyncMeta>): Promise<void> {
+export async function saveSyncMeta(patch: Partial<SyncMeta>, opts: { strict?: boolean } = {}): Promise<void> {
   try {
     const meta = await loadSyncMeta();
     await set(META_KEY, { ...meta, ...patch, schema: 1 }, store);
-  } catch {
-    /* ignore */
+  } catch (e) {
+    if (opts.strict) throw e;
+    /* 非关键元数据写入失败不阻碍主流程 */
   }
 }
 
@@ -56,7 +58,7 @@ export async function saveSyncMeta(patch: Partial<SyncMeta>): Promise<void> {
 function mergeTombstones(list: SyncTombstone[]): SyncTombstone[] {
   const map = new Map<string, SyncTombstone>();
   for (const t of list) {
-    const key = `${t.kind}:${t.bookId ?? ""}:${t.id}`;
+    const key = syncTombstoneKey(t);
     const prev = map.get(key);
     if (!prev) {
       map.set(key, t);
@@ -84,13 +86,13 @@ export async function recordTombstones(inputs: Array<Omit<SyncTombstone, "device
 
 /** 清除墓碑（撤销删除 / 恢复词条时调用） */
 export async function clearTombstonesFor(
-  refs: Array<{ kind: SyncTombstone["kind"]; id: string; bookId?: string }>,
+  refs: Array<{ kind: SyncTombstone["kind"]; id: string; bookId?: string; libraryId?: string }>,
 ): Promise<void> {
   if (!refs.length) return;
   try {
     const meta = await loadSyncMeta();
-    const drop = new Set(refs.map((r) => `${r.kind}:${r.bookId ?? ""}:${r.id}`));
-    const tombstones = meta.tombstones.filter((t) => !drop.has(`${t.kind}:${t.bookId ?? ""}:${t.id}`));
+    const drop = new Set(refs.map((r) => syncTombstoneKey(r)));
+    const tombstones = meta.tombstones.filter((t) => !drop.has(syncTombstoneKey(t)));
     await set(META_KEY, { ...meta, tombstones }, store);
   } catch {
     /* ignore */

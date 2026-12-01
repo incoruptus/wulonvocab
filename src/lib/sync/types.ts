@@ -1,4 +1,4 @@
-import type { AppSettings, Entry, ExportPreset, LocalDictMeta, LookupSourceConfig, Wordbook } from "../types";
+import type { AppSettings, Entry, ExportPreset, LocalDictMeta, LookupSourceConfig, QuizLibrary, Wordbook } from "../types";
 import type { ReviewLogEvent } from "../study/reviewLog";
 
 /**
@@ -44,13 +44,20 @@ export interface SyncDeviceInfo {
   createdAt: number;
 }
 
-/** 删除墓碑：防「删了又回来」。kind=entry 时必须带 bookId */
+/** 删除墓碑：防「删了又回来」。kind=entry/savedView 时必须带 bookId，个人题可带 libraryId */
 export interface SyncTombstone {
-  kind: "book" | "entry" | "savedView" | "personalQuiz" | "lookupSource" | "exportPreset";
+  kind: "book" | "entry" | "savedView" | "personalQuiz" | "quizLibrary" | "lookupSource" | "exportPreset";
   id: string;
   bookId?: string;
+  /** 用户级个人题库作用域；与旧版 bookId 作用域并存 */
+  libraryId?: string;
   deletedAt: number;
   deviceId: string;
+}
+
+/** 墓碑单一键规则；没有 libraryId 的旧墓碑保持原键兼容。 */
+export function syncTombstoneKey(t: Pick<SyncTombstone, "kind" | "id" | "bookId" | "libraryId">): string {
+  return t.libraryId ? `${t.kind}:library:${t.libraryId}:${t.id}` : `${t.kind}:${t.bookId ?? ""}:${t.id}`;
 }
 
 /** 上次成功合并后的指纹（三方比较的 base） */
@@ -63,14 +70,18 @@ export interface BaseHashes {
   lookupSources: Record<string, string>;
   dictionaries: Record<string, string>;
   exportPresets: Record<string, string>;
+  /** 用户级个人题库；旧同步元数据缺省 */
+  quizLibraries?: Record<string, string>;
 }
 
 /** Gist 自动同步配置（存独立 IDB 的 SyncMeta，不进主库、不随同步载荷传播） */
 export interface SyncGistConfig {
   /** 是否开启自动同步 */
   enabled: boolean;
-  /** GitHub Token（fine-grained 或 classic，仅需 gist 权限） */
+  /** GitHub Token（fine-grained 或 classic，仅需 gist 权限）；github-app 来源时不持久化令牌 */
   token: string;
+  /** 令牌来源；缺省按旧版手工 Token 处理 */
+  tokenSource?: "manual" | "github-app";
   /** 目标 Gist id：首次推送时自动创建，之后复用 */
   gistId: string | null;
   /** 配对码（人类可读的共享密钥；加密与配对标识同源） */
@@ -83,6 +94,15 @@ export interface SyncGistConfig {
   backoffUntil?: number | null;
   /** 「重新创建」时排除的旧中转站 id（发现逻辑跳过；新建成功后可清空） */
   excludeGistIds?: string[];
+  /** 没有可认领中转站时是否允许自动创建；缺省 false */
+  allowCreate?: boolean;
+}
+
+/** 切换到 GitHub 本机授权前保留的手工配置与 base，供用户显式回退 */
+export interface SyncGistFallback {
+  config: SyncGistConfig;
+  base: BaseHashes | null;
+  baseGistId?: string | null;
 }
 
 /** 同步元数据（独立 IDB key：wulonvocab-sync-v1:meta） */
@@ -92,10 +112,14 @@ export interface SyncMeta {
   /** pairId -> 游标 */
   cursors: Record<string, { pushed: string | null; pulled: string | null }>;
   base: BaseHashes | null;
+  /** base 所属中转站；目标变化时避免把旧目标指纹用于新目标 */
+  baseGistId?: string | null;
   lastSyncAt: number | null;
   tombstones: SyncTombstone[];
   /** Gist 自动同步配置（P1；可选字段向后兼容） */
   gist?: SyncGistConfig | null;
+  /** GitHub 自动 Gist 切换前的手工配置回退；仅存本机同步元数据 */
+  gistFallback?: SyncGistFallback | null;
 }
 
 /** 合并引擎的本地状态输入（与 store 的落盘形状一致） */
@@ -105,6 +129,8 @@ export interface SyncState {
   lookupSources: LookupSourceConfig[];
   dictionaries: LocalDictMeta[];
   exportPresets: ExportPreset[];
+  /** 用户级个人选择题题库；旧客户端缺省视为未提供 */
+  quizLibraries?: QuizLibrary[];
   /** 原始复习事件；旧客户端缺省视为未提供 */
   reviewEvents?: ReviewLogEvent[];
 }
@@ -122,6 +148,8 @@ export interface SyncPayloadV1 {
   dictionaries?: LocalDictMeta[];
   /** 导出预设（旧版本载荷缺省 ⇒ 视为「未提供」，infer 不删本地） */
   exportPresets?: ExportPreset[];
+  /** 用户级个人题库（旧版本载荷缺省 ⇒ 视为「未提供」，infer 不删本地） */
+  quizLibraries?: QuizLibrary[];
   /** 复习事件与清空标记；180 天 / 5,000 条滚动保留 */
   reviewEvents?: ReviewLogEvent[];
   stats: { books: number; entries: number };
@@ -148,7 +176,7 @@ export interface SyncEnvelopeV1 {
 
 export interface MergeConflict {
   entityKey: string;
-  kind: "entry" | "schema" | "exportSettings" | "studyConfig" | "settings" | "bookMeta" | "lookupSource" | "exportPreset";
+  kind: "entry" | "schema" | "exportSettings" | "studyConfig" | "settings" | "bookMeta" | "lookupSource" | "exportPreset" | "quizLibrary";
   label: string;
   chosen: "local" | "remote";
   canFlip: boolean;

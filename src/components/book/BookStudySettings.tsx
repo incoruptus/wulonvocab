@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import type { Wordbook } from "@/lib/types";
 import { studyConfigOf } from "@/lib/study/queue";
 import { DEFAULT_STUDY_CONFIG, type ChoiceTimeLimit, type StudyConfig } from "@/lib/study/types";
@@ -231,13 +232,14 @@ export function BookStudySettings({ book }: { book: Wordbook }) {
           onCheckedChange={(v) => patch({ choiceConfidence: v })}
         />
         <SwitchRow
-          label="允许 AI 生成选择题"
-          hint="默认关闭。公共题库与词条字段不足时按需调用已配置的 AI，生成题校验后缓存于本机"
+          label="允许使用 AI 候选题"
+          hint="默认关闭。正常学习只读取本机已生成且通过校验的 AI 题，不实时请求"
           checked={cfg.aiWordQuiz === true}
           loading={pending}
           disabled={pending}
           onCheckedChange={(v) => patch({ aiWordQuiz: v })}
         />
+        <Link href={`/settings/quiz?book=${encodeURIComponent(book.id)}&panel=generate`} className="t-label-13 inline-block text-blue-900 hover:underline">前往题库页批量生成、预览或保存 AI 候选</Link>
       </SettingsCard>
 
       <SettingsCard title="Cloze" desc="从词条真实例句中挖空，缺例句时允许 AI 补句；没有可用句子时回退自评。">

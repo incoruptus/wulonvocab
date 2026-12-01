@@ -22,6 +22,21 @@ async function loadPlaywright() {
   throw new Error("未找到 playwright");
 }
 
+function proxyConfig(value) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    return {
+      server: `${url.protocol}//${url.hostname}${url.port ? `:${url.port}` : ""}`,
+      ...(url.username ? { username: decodeURIComponent(url.username) } : {}),
+      ...(url.password ? { password: decodeURIComponent(url.password) } : {}),
+      bypass: "localhost,127.0.0.1",
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 const main = async () => {
   const normalizedUrl = new URL(PUBLIC_URL);
   const parts = normalizedUrl.pathname.split("/").filter(Boolean);
@@ -37,11 +52,19 @@ const main = async () => {
   record("公共文件含已审核 word2def", Boolean(word2Def));
 
   const { chromium } = await loadPlaywright();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, ...(proxyConfig(process.env.WV_PROXY) ? { proxy: proxyConfig(process.env.WV_PROXY) } : {}) });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   const gistResponses = [];
+  const browserErrors = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") browserErrors.push(message.text());
+  });
+  page.on("pageerror", (error) => browserErrors.push(error.message));
+  page.on("requestfailed", (request) => {
+    if (request.url().includes("gist.githubusercontent.com")) browserErrors.push(`${request.failure()?.errorText}: ${request.url()}`);
+  });
   page.on("response", (response) => {
     if (response.url().includes("gist.githubusercontent.com")) gistResponses.push({ url: response.url(), status: response.status() });
   });
@@ -51,14 +74,23 @@ const main = async () => {
     await page.getByRole("button", { name: "创建示例（10 词）" }).first().click();
     await page.waitForURL(/\/book\/?\?id=/);
     await page.getByRole("radio", { name: "题库", exact: true }).click();
-    const input = page.getByLabel("公共题库地址");
-    await input.fill(PUBLIC_URL);
-    await page.getByRole("button", { name: "一键设置为公共题库", exact: true }).click();
-    await sleep(800);
-    const savedUrl = await input.inputValue();
-    const originalParts = new URL(PUBLIC_URL).pathname.split("/").filter(Boolean);
-    const revision = originalParts[2] === "raw" && originalParts.length === 5 ? originalParts[3] : null;
-    record("固定 revision 地址保存时规范为最新 Raw", !revision || !savedUrl.includes(`/raw/${revision}/`), savedUrl);
+    const officialButton = page.getByRole("button", { name: "一键启用官方题库", exact: true });
+    if (await officialButton.isVisible()) {
+      await officialButton.click();
+    } else {
+      await page.getByRole("button", { name: "刷新官方题库", exact: true }).click();
+    }
+    try {
+      await page.getByText(/已更新|缓存可用/).first().waitFor({ timeout: 40000 });
+    } catch (error) {
+      console.log("当前页面文本：", await page.locator("body").innerText());
+      console.log("Gist 响应：", gistResponses);
+      console.log("浏览器错误：", browserErrors);
+      throw error;
+    }
+    record("内置官方题库默认可用", await page.getByText("官方公共题库", { exact: true }).isVisible());
+    const officialRaw = "https://gist.githubusercontent.com/incoruptus/2446bf2794a4c2ff5de271ec7feb9e67/raw/wulonvocab-public-bank.json";
+    record("官方按钮选择稳定 Raw 地址", await page.getByText(officialRaw, { exact: true }).isVisible());
     await page.getByRole("radio", { name: "公共题库", exact: true }).click();
     await page.getByRole("radio", { name: "复习参数", exact: true }).click();
     record("word2def 在四子型默认启用", await page.getByRole("switch", { name: "看词选英文释义", exact: true }).isChecked());
@@ -73,6 +105,7 @@ const main = async () => {
     } catch (error) {
       console.log("当前页面文本：", await page.locator("body").innerText());
       console.log("Gist 响应：", gistResponses);
+      console.log("浏览器错误：", browserErrors);
       throw error;
     }
     record("自由练习实际出现 word2def", true);

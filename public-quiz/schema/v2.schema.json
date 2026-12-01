@@ -1,0 +1,412 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wulonvocab:public-quiz-bank:v2",
+  "title": "WulonVocab public quiz bank v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "schemaVersion",
+    "releaseId",
+    "updatedAt",
+    "withdrawals",
+    "questions"
+  ],
+  "properties": {
+    "format": {
+      "const": "wulonvocab-public-quiz-bank"
+    },
+    "schemaVersion": {
+      "const": 2
+    },
+    "releaseId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "previousReleaseId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "withdrawals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/withdrawal"
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/question"
+      }
+    }
+  },
+  "$defs": {
+    "attribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "author",
+        "license"
+      ],
+      "properties": {
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "license": {
+          "enum": [
+            "CC0-1.0",
+            "CC-BY-4.0"
+          ]
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "githubLogin": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"
+        },
+        "githubId": {
+          "type": "string",
+          "pattern": "^\\d+$"
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "correct",
+        "role"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "correct": {
+          "type": "boolean"
+        },
+        "role": {
+          "enum": [
+            "correct",
+            "confusable",
+            "contrast"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "confusable"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "required": [
+              "note"
+            ]
+          }
+        }
+      ]
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "word",
+        "pos",
+        "kind",
+        "options",
+        "correctIndex",
+        "hideWord",
+        "senseId",
+        "revision",
+        "status",
+        "level",
+        "attribution",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "word": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "pos": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "kind": {
+          "enum": [
+            "word2def",
+            "def2word",
+            "zh2word",
+            "word2zh"
+          ]
+        },
+        "options": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/option"
+          },
+          "allOf": [
+            {
+              "contains": {
+                "properties": {
+                  "correct": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "correct"
+                ]
+              },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "properties": {
+                  "role": {
+                    "const": "confusable"
+                  }
+                },
+                "required": [
+                  "role"
+                ]
+              },
+              "minContains": 1,
+              "maxContains": 2
+            }
+          ]
+        },
+        "correctIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "hideWord": {
+          "type": "boolean"
+        },
+        "clue": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "source": {
+          "enum": [
+            "ai",
+            "shared"
+          ]
+        },
+        "senseId": {
+          "type": "string",
+          "pattern": "^sense-v1-[a-f0-9]{16}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "approved",
+            "withdrawn"
+          ]
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "attribution": {
+          "$ref": "#/$defs/attribution"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "translation": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "definition": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "translation"
+          ],
+          "properties": {
+            "translation": {
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "required": [
+            "definition"
+          ],
+          "properties": {
+            "definition": {
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "withdrawal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "releaseFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "url",
+        "sha256",
+        "questionCount",
+        "wordCount"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "questionCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wordCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "schemaVersion",
+        "releaseId",
+        "updatedAt",
+        "files",
+        "index",
+        "withdrawals",
+        "questionCount",
+        "wordCount"
+      ],
+      "properties": {
+        "format": {
+          "const": "wulonvocab-public-quiz-bank"
+        },
+        "schemaVersion": {
+          "const": 2
+        },
+        "releaseId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+        },
+        "previousReleaseId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/releaseFile"
+          }
+        },
+        "index": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          }
+        },
+        "withdrawals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/withdrawal"
+          }
+        },
+        "questionCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wordCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

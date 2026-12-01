@@ -71,7 +71,7 @@ export function QuizCommunityDialog({
                 />
               </Field>
             </div>
-            <p className="t-label-12 text-gray-700">贡献包只含这道题与署名。下载后可提交到公共题库仓库；应用内直接上传将在 GitHub OAuth 应用注册后开放。</p>
+            <p className="t-label-12 text-gray-700">贡献包只含这道题与署名。下载后可提交到公共题库仓库；应用内直接上传将在 GitHub 授权与公共题库写回验收完成后开放。</p>
             {contribution ? (
               <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-background-200 p-3 t-mono-12 text-gray-800">{contribution}</pre>
             ) : null}

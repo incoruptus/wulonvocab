@@ -1,7 +1,9 @@
 /** 词库复习参数页与旧深链兼容验收：node scripts/e2e-study-settings.mjs */
 import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import JSZip from "jszip";
 
 const BASE = process.env.WV_BASE ?? "http://localhost:3000";
 const results = [];
@@ -184,6 +186,9 @@ const main = async () => {
 
     await page.getByRole("radio", { name: "题库", exact: true }).click();
     await page.getByRole("heading", { name: "选择题题库", exact: true }).waitFor();
+    await page.getByRole("button", { name: "新建并关联", exact: true }).click();
+    await page.goto(`${BASE}/settings/quiz?book=${encodeURIComponent(bookId)}&panel=libraries`, { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "选择题题库", exact: true }).waitFor();
     await page.getByRole("button", { name: "新建题目", exact: true }).click();
     const questionDialog = page.getByRole("dialog");
     await questionDialog.getByRole("heading", { name: "新建个人题目", exact: true }).waitFor();
@@ -197,12 +202,12 @@ const main = async () => {
     await questionDialog.getByPlaceholder("与正确答案的关键差异").fill("抛弃强调主动放弃，保留强调继续持有");
     await questionDialog.getByRole("button", { name: "保存题目", exact: true }).click();
     await questionDialog.waitFor({ state: "hidden" });
-    record("新建个人题目可校验并保存", (await page.getByText("1 道个人题。只显示当前词条中能用到的题目，保存前会再次校验。", { exact: true }).count()) === 1);
+    record("新建个人题目可校验并保存", (await page.getByText("1 道个人题，可被多个词库共同使用。", { exact: true }).count()) === 1);
     await page.getByRole("button", { name: "编辑题目", exact: true }).click();
     await questionDialog.getByRole("heading", { name: "编辑个人题目", exact: true }).waitFor();
     await questionDialog.getByRole("button", { name: "取消", exact: true }).click();
     await page.getByRole("button", { name: "删除题目", exact: true }).click();
-    await page.getByText("0 道个人题。只显示当前词条中能用到的题目，保存前会再次校验。", { exact: true }).waitFor();
+    await page.getByText("0 道个人题，可被多个词库共同使用。", { exact: true }).waitFor();
     record("个人题目可打开编辑与删除", await page.getByRole("button", { name: "新建题目", exact: true }).isEnabled());
 
     await page.getByRole("button", { name: "导入示例题", exact: true }).click();
@@ -214,32 +219,123 @@ const main = async () => {
         const db = req.result;
         const getReq = db.transaction("keyval", "readonly").objectStore("keyval").get("wulonvocab-v1");
         getReq.onsuccess = () => {
-          const book = JSON.parse(getReq.result).state.books.find((item) => item.id === id);
-          resolve({ count: book.personalQuizBank?.length ?? 0, source: book.study?.config?.quizBankSource });
+          const state = JSON.parse(getReq.result).state;
+          const book = state.books.find((item) => item.id === id);
+          const library = state.quizLibraries?.find((item) => item.id === book.quizLibraryId);
+          resolve({ count: library?.questions.length ?? 0, source: book.study?.config?.quizBankSource, libraryId: book.quizLibraryId, legacyCount: book.personalQuizBank?.length ?? 0 });
         };
         getReq.onerror = () => reject(getReq.error);
       };
     }), bookId);
-    record("示例十词可导入 40 道个人题", bankState.count === 40, `count=${bankState.count}`);
+    record("示例十词可导入 40 道用户级个人题", bankState.count === 40 && Boolean(bankState.libraryId) && bankState.legacyCount === 0, JSON.stringify(bankState));
+    const officialExport = await page.getByRole("button", { name: "生成公共投稿文件", exact: true }).count();
+    record("个人题库工作区保留公共投稿文件生成", officialExport === 1);
+    const reportButton = page.getByRole("button", { name: /记录 .* 的举报或纠错/ }).first();
+    const canReport = await reportButton.count() === 1;
+    if (canReport) {
+      await reportButton.click();
+      await page.getByRole("dialog", { name: "记录举报或纠错" }).waitFor();
+      await page.getByLabel("原因", { exact: true }).fill("选项需要人工复核");
+      await page.getByRole("button", { name: "保存记录", exact: true }).click();
+      await page.getByText("1 条记录", { exact: true }).first().waitFor();
+    }
+    record("个人题可记录举报或纠错并显示版本记录", canReport && await page.getByText("1 条记录", { exact: true }).count() === 1);
+    await page.goto(`${BASE}/book?id=${encodeURIComponent(bookId)}`, { waitUntil: "networkidle" });
+    await page.getByRole("radio", { name: "题库", exact: true }).click();
+    await page.getByRole("heading", { name: "选择题题库", exact: true }).waitFor();
+    const officialLayers = await page.getByText("题库分层", { exact: true }).count();
+    record("词库题库页保留唯一分层配置与覆盖摘要", officialLayers === 1 && await page.getByTestId("book-quiz-coverage-summary").count() === 1);
     await page.getByRole("radio", { name: "个人题库", exact: true }).click();
     await sleep(700);
-    record("公共与个人题库可分层选择", await page.getByRole("button", { name: "一键设置为公共题库", exact: true }).isVisible()
-      && await page.getByRole("button", { name: "一键生成公共题库", exact: true }).isVisible());
+    record("词库页可切换题库分层且不再内嵌编辑器", (await page.getByRole("button", { name: "一键启用官方题库", exact: true }).isVisible()
+      || await page.getByRole("button", { name: "刷新官方题库", exact: true }).isVisible())
+      && await page.getByRole("button", { name: "新建题目", exact: true }).count() === 0);
+
+    await page.goto(`${BASE}/settings/quiz?book=${encodeURIComponent(bookId)}`, { waitUntil: "networkidle" });
+    await page.getByTestId("quiz-coverage").waitFor();
+    await page.getByTestId("coverage-summary").getByText("公共精确覆盖", { exact: true }).waitFor();
+    record("设置题库默认呈现公共覆盖缺口", await page.getByTestId("coverage-summary").getByText("可批量补题", { exact: true }).isVisible());
+    await page.getByTestId("coverage-word").first().waitFor();
+    record("个人题已覆盖时不要求重复补题", (await page.getByRole("button", { name: "补题", exact: true }).count()) === 0);
+    await page.goto(`${BASE}/settings/quiz?book=${encodeURIComponent(bookId)}&panel=libraries`, { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "选择题题库", exact: true }).waitFor();
+    record("统一题库页可访问且显示已导入题目", await page.getByText("40 道个人题，可被多个词库共同使用。", { exact: true }).isVisible());
+    await page.screenshot({ path: join(shotDir, "quiz-library-desktop.png") });
+    const sharedLibraryName = await page.evaluate((id) => new Promise((resolve, reject) => {
+      const req = indexedDB.open("keyval-store");
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        const getReq = db.transaction("keyval", "readonly").objectStore("keyval").get("wulonvocab-v1");
+        getReq.onsuccess = () => {
+          const state = JSON.parse(getReq.result).state;
+          const book = state.books.find((item) => item.id === id);
+          resolve(state.quizLibraries.find((item) => item.id === book.quizLibraryId)?.name ?? "");
+          db.close();
+        };
+        getReq.onerror = () => reject(getReq.error);
+      };
+    }), bookId);
+    await page.goto(`${BASE}/books`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "创建示例（10 词）" }).first().click();
+    await page.waitForURL(/\/book\/?\?id=/);
+    await page.getByRole("radio", { name: "题库", exact: true }).click();
+    await page.getByRole("button", { name: "引用的用户级题库", exact: true }).click();
+    await page.getByRole("option", { name: new RegExp(sharedLibraryName) }).click();
+    await page.goto(`${BASE}/settings/quiz?panel=libraries`, { waitUntil: "networkidle" });
+    try {
+      await page.getByText("被 2 个词库引用，共 40 道题。", { exact: true }).waitFor();
+    } catch (error) {
+      console.log("共享题库当前页面：", await page.locator("body").innerText());
+      throw error;
+    }
+    record("第二个词库可引用同一题库而不复制题目", true);
+    await page.goto(`${BASE}/settings/data`, { waitUntil: "networkidle" });
+    const backupDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "导出完整备份", exact: true }).click();
+    const backupPath = await (await backupDownload).path();
+    const backupZip = await JSZip.loadAsync(await readFile(backupPath));
+    const backup = JSON.parse(await backupZip.file("account.json").async("string"));
+    record("备份包含用户级题库与 40 道题", backup.quizLibraries?.some((library) => library.questions.length === 40));
+    await page.locator('input[type="file"]').setInputFiles({ name: "study-settings.wvbackup", mimeType: "application/zip", buffer: await readFile(backupPath) });
+    await page.getByText(/备份恢复完成/).waitFor();
+    record("备份可恢复用户级题库", true);
+    await page.goto(`${BASE}/settings/quiz?panel=libraries`, { waitUntil: "networkidle" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await sleep(300);
+    record("390px 统一题库工作区无横向溢出", !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
+    await page.screenshot({ path: join(shotDir, "quiz-library-mobile.png") });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.getByRole("button", { name: "删除题库", exact: true }).click();
+    await page.getByRole("button", { name: "确认删除", exact: true }).click();
+    await page.getByText("还没有个人题库", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "撤销（Ctrl+Z）", exact: true }).click();
+    await page.getByText("被 2 个词库引用，共 40 道题。", { exact: true }).waitFor();
+    record("删除题库可全局撤销并恢复引用", true);
+    await page.goto(`${BASE}/book?id=${encodeURIComponent(bookId)}`, { waitUntil: "networkidle" });
+    await page.getByRole("radio", { name: "题库", exact: true }).click();
 
     const longUrl = `https://gist.githubusercontent.com/example/${"a".repeat(180)}/raw/wulonvocab-public-bank.json`;
-    await page.getByLabel("公共题库地址").fill(longUrl);
-    await page.getByRole("button", { name: "一键设置为公共题库", exact: true }).click();
-    await sleep(700);
+    await page.getByLabel("自定义公共题库").fill(longUrl);
+    await page.getByRole("button", { name: "保存并启用", exact: true }).click();
+    await page.getByText(longUrl, { exact: true }).waitFor();
     const address = page.getByText(longUrl, { exact: true });
     record("长公共地址在卡片内换行不溢出", await address.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
+    await page.getByRole("button", { name: "停用公共题库", exact: true }).click();
+    await page.getByText("公共题库已停用", { exact: true }).waitFor();
+    record("显式停用后仍保留自定义地址", await page.getByLabel("自定义公共题库").inputValue() === longUrl);
+    await page.goto(`${BASE}/settings/quiz?book=${encodeURIComponent(bookId)}`, { waitUntil: "networkidle" });
+    await page.getByText("公共已停用", { exact: true }).first().waitFor();
+    record("公共源停用后覆盖页不误报缺题", (await page.getByRole("button", { name: "补题", exact: true }).count()) === 0);
 
+    await page.goto(`${BASE}/book?id=${encodeURIComponent(bookId)}`, { waitUntil: "networkidle" });
     await page.getByRole("radio", { name: "复习参数", exact: true }).click();
     await page.setViewportSize({ width: 390, height: 844 });
     await sleep(300);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     record("390px 视口无横向溢出", !overflow);
 
-    await page.getByRole("radio", { name: "题库", exact: true }).click();
+    await page.goto(`${BASE}/settings/quiz?book=${encodeURIComponent(bookId)}&panel=libraries`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "新建题目", exact: true }).click();
     const mobileDialog = page.getByRole("dialog");
     await mobileDialog.getByRole("heading", { name: "新建个人题目", exact: true }).waitFor();
@@ -261,6 +357,67 @@ const main = async () => {
     await page.getByRole("button", { name: "筛选与视图", exact: true }).click();
     record("筛选弹层不再重复放置批量编辑", await page.getByRole("button", { name: "批量编辑", exact: true }).count() === 1);
     await page.keyboard.press("Escape");
+
+    await page.goto(`${BASE}/books`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "创建示例（10 词）" }).first().click();
+    await page.waitForURL(/\/book\/?\?id=/);
+    const legacyBookId = new URL(page.url()).searchParams.get("id");
+    await sleep(1000);
+    await page.evaluate((id) => new Promise((resolve, reject) => {
+      const req = indexedDB.open("keyval-store");
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction("keyval", "readwrite");
+        const getReq = tx.objectStore("keyval").get("wulonvocab-v1");
+        getReq.onsuccess = () => {
+          const persisted = JSON.parse(getReq.result);
+          const source = persisted.state.quizLibraries.find((library) => library.questions.length)?.questions[0];
+          const book = persisted.state.books.find((item) => item.id === id);
+          book.personalQuizBank = [{ ...source, id: "legacy-e2e-question", updatedAt: Date.now() }];
+          delete book.quizLibraryId;
+          tx.objectStore("keyval").put(JSON.stringify(persisted), "wulonvocab-v1");
+          resolve(source);
+        };
+        getReq.onerror = () => reject(getReq.error);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      };
+    }), legacyBookId);
+    await page.reload({ waitUntil: "networkidle" });
+    const legacyLibraryId = await page.evaluate((id) => new Promise((resolve, reject) => {
+      const req = indexedDB.open("keyval-store");
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        const getReq = db.transaction("keyval", "readonly").objectStore("keyval").get("wulonvocab-v1");
+        getReq.onsuccess = () => {
+          const state = JSON.parse(getReq.result).state;
+          resolve(state.books.find((item) => item.id === id)?.quizLibraryId ?? "");
+          db.close();
+        };
+        getReq.onerror = () => reject(getReq.error);
+      };
+    }), legacyBookId);
+    await page.goto(`${BASE}/settings/quiz?book=${encodeURIComponent(legacyBookId)}&panel=libraries&library=${encodeURIComponent(legacyLibraryId)}`, { waitUntil: "networkidle" });
+    await page.getByText("1 道个人题，可被多个词库共同使用。", { exact: true }).waitFor();
+    const legacyMigrated = await page.evaluate((id) => new Promise((resolve, reject) => {
+      const req = indexedDB.open("keyval-store");
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        const getReq = db.transaction("keyval", "readonly").objectStore("keyval").get("wulonvocab-v1");
+        getReq.onsuccess = () => {
+          const state = JSON.parse(getReq.result).state;
+          const book = state.books.find((item) => item.id === id);
+          const library = state.quizLibraries.find((item) => item.id === book.quizLibraryId);
+          resolve(Boolean(library && library.originBookId === id && library.questions.some((question) => question.id === "legacy-e2e-question") && book.personalQuizBank === undefined));
+          db.close();
+        };
+        getReq.onerror = () => reject(getReq.error);
+      };
+    }), legacyBookId);
+    record("旧词库个人题在水合时迁移且保留 ID", legacyMigrated);
 
     await page.goto(`${BASE}/settings/about`, { waitUntil: "domcontentloaded" });
     const details = page.locator("details[name='wulonvocab-principles']");

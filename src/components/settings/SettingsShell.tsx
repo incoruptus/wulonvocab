@@ -3,11 +3,11 @@ import { ChevronLeft } from "lucide-react";
 import { TopNav } from "@/components/app/TopNav";
 
 /** 设置二级页外壳：顶栏 + 返回「设置」+ 标题说明 */
-export function SettingsShell({ title, desc, children }: { title: string; desc?: string; children: React.ReactNode }) {
+export function SettingsShell({ title, desc, children, wide = false }: { title: string; desc?: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <TopNav />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 pb-24 pt-6 sm:px-6 sm:py-8">
+      <main className={wide ? "mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 pb-24 pt-6 sm:px-6 sm:py-8" : "mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 pb-24 pt-6 sm:px-6 sm:py-8"}>
         <div>
           <Link
             href="/settings"

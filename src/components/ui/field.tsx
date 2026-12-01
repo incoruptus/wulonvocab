@@ -4,7 +4,7 @@ import { cloneElement, forwardRef, isValidElement, useId } from "react";
 import * as SwitchPrimitive from "@radix-ui/react-switch";
 import * as SliderPrimitive from "@radix-ui/react-slider";
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, Minus } from "lucide-react";
 import { cx } from "@/lib/utils";
 
 /* ---------------- 输入框 ---------------- */
@@ -74,14 +74,16 @@ export const Checkbox = forwardRef<
     <CheckboxPrimitive.Root
       ref={ref}
       className={cx(
-        "flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-background-100 shadow-geist-border transition-colors",
-        "data-[state=checked]:bg-gray-1000 data-[state=checked]:text-background-100",
+        "flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-gray-500 bg-background-100 text-background-100 transition-colors",
+        "hover:border-gray-700 data-[state=checked]:border-gray-1000 data-[state=checked]:bg-gray-1000 data-[state=indeterminate]:border-gray-1000 data-[state=indeterminate]:bg-gray-1000",
+        "focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--ds-background-100),0_0_0_4px_var(--ds-focus-color)]",
+        "disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
     >
       <CheckboxPrimitive.Indicator>
-        <Check className="size-3" strokeWidth={3} />
+        {props.checked === "indeterminate" ? <Minus className="size-3" strokeWidth={2.5} /> : <Check className="size-3" strokeWidth={2.5} />}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

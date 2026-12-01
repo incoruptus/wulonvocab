@@ -35,7 +35,7 @@ export interface BookViewState {
   savedViews: SavedView[];
 }
 
-/** 设备本地视图偏好：不进主 store、不进历史、不进同步与备份。 */
+/** 设备本地视图偏好：不进主 store、不进历史、不进跨端同步，但进入完整账户备份。 */
 const viewStore = createStore("wulonvocab-view-prefs", "kv");
 
 export const DEFAULT_VIEW_PREFS: ViewPrefs = {

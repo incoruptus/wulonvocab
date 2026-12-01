@@ -1,0 +1,12 @@
+{
+  "name": "WulonVocab",
+  "url": "http://localhost:3000",
+  "redirect_url": "http://localhost:8788/callback",
+  "callback_urls": [
+    "http://localhost:3000/settings/identity"
+  ],
+  "description": "WulonVocab GitHub 登录与 Gist 同步应用。",
+  "public": false,
+  "default_events": [],
+  "setup_on_update": false
+}

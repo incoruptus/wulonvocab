@@ -13,7 +13,17 @@ export interface DictionaryAdapter {
   lookup(ctx: LookupContext): Promise<LookupDraft>;
 }
 
-export class LookupError extends Error {}
+export class LookupError extends Error {
+  readonly status?: number;
+  readonly retryAfterMs?: number;
+
+  constructor(message: string, options: { status?: number; retryAfterMs?: number } = {}) {
+    super(message);
+    this.name = "LookupError";
+    this.status = options.status;
+    this.retryAfterMs = options.retryAfterMs;
+  }
+}
 
 export function withTimeout(ms: number, signal?: AbortSignal): { signal: AbortSignal; done: () => void } {
   const controller = new AbortController();

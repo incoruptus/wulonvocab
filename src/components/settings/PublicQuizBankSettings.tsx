@@ -1,0 +1,177 @@
+"use client";
+
+import { useEffect, useId, useMemo, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { useAppStore } from "@/lib/store";
+import { useSyncCommit } from "@/components/app/useSyncCommit";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
+import { Badge } from "@/components/ui/misc";
+import { prefetchPublicQuizBank } from "@/lib/study/quizBank";
+import { normalizePublicQuizBankUrl } from "@/lib/study/quizBankUrl";
+import {
+  customPublicQuizBankSettings,
+  disabledPublicQuizBankSettings,
+  OFFICIAL_PUBLIC_QUIZ_BANK_URL,
+  officialPublicQuizBankSettings,
+  resolvePublicQuizBank,
+} from "@/lib/study/publicQuizBankProvider";
+import {
+  getPublicQuizBankStatus,
+  publishPublicQuizBankStatus,
+  subscribePublicQuizBankStatus,
+  type PublicQuizBankStatus,
+} from "@/lib/study/publicQuizBankCache";
+
+const STATUS_LABEL: Record<PublicQuizBankStatus["state"], string> = {
+  idle: "尚未检查",
+  loading: "正在检查",
+  ready: "已更新",
+  cached: "缓存可用",
+  error: "读取失败",
+  off: "已停用",
+};
+
+/** 词库题库页与学习设置共用的公共源控件，避免两处语义漂移。 */
+export function PublicQuizBankSettings() {
+  const settings = useAppStore((s) => s.settings);
+  const setSettings = useAppStore((s) => s.setSettings);
+  const { pending, run } = useSyncCommit();
+  const inputId = useId();
+  const resolved = useMemo(() => resolvePublicQuizBank(settings), [settings]);
+  const savedCustom = settings.customQuizBankUrl ?? (resolved.mode === "custom" ? settings.quizBankUrl ?? "" : "");
+  const [customDraft, setCustomDraft] = useState(savedCustom);
+  const [status, setStatus] = useState<PublicQuizBankStatus | null>(null);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setCustomDraft(savedCustom));
+    return () => cancelAnimationFrame(raf);
+  }, [savedCustom]);
+
+  useEffect(() => {
+    let alive = true;
+    const sync = () => {
+      void getPublicQuizBankStatus().then((next) => {
+        if (alive) setStatus(next);
+      });
+    };
+    const unsubscribe = subscribePublicQuizBankStatus(sync);
+    sync();
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (resolved.mode === "off") {
+      publishPublicQuizBankStatus({ url: "", state: "off", checkedAt: null });
+    }
+  }, [resolved.mode]);
+
+  const activeStatus = status && (resolved.mode === "off" || status.url === resolved.url) ? status : null;
+  const statusLabel = resolved.mode === "off"
+    ? STATUS_LABEL.off
+    : !resolved.url
+      ? "地址无效"
+      : STATUS_LABEL[activeStatus?.state ?? "idle"];
+
+  const enableOfficial = () => {
+    run(async () => {
+      await setSettings(officialPublicQuizBankSettings(settings.customQuizBankUrl ?? customDraft));
+      toast.success("已启用官方公共题库");
+      void prefetchPublicQuizBank(OFFICIAL_PUBLIC_QUIZ_BANK_URL, { force: true });
+      return true;
+    });
+  };
+
+  const refresh = () => {
+    const url = resolved.url;
+    if (!url) return;
+    run(async () => {
+      const ok = await prefetchPublicQuizBank(url, { force: true });
+      if (!ok) toast.error("更新失败，仍可使用本机缓存或本地题目");
+      return true;
+    });
+  };
+
+  const saveCustom = () => {
+    const normalized = normalizePublicQuizBankUrl(customDraft);
+    if (!normalized) {
+      toast.error("自定义公共题库必须使用有效的 HTTPS 地址");
+      return;
+    }
+    run(async () => {
+      await setSettings(customPublicQuizBankSettings(normalized));
+      toast.success("已启用自定义公共题库");
+      void prefetchPublicQuizBank(normalized, { force: true });
+      return true;
+    });
+  };
+
+  const disable = () => {
+    run(async () => {
+      await setSettings(disabledPublicQuizBankSettings(settings.customQuizBankUrl ?? customDraft));
+      toast.success("已停用公共题库，个人题与本地回退仍可使用");
+      return true;
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="space-y-1">
+          <div className="t-label-13 font-medium text-gray-900">公共题库来源</div>
+          <p className="t-label-12 text-gray-700">官方题库按需匿名读取，可随时切换到自定义地址或停用。</p>
+        </div>
+        <Badge size="sm" variant={resolved.mode === "off" ? "gray" : "blue"}>{resolved.label}</Badge>
+      </div>
+
+      <div className="rounded-lg bg-background-200 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="t-label-13 font-medium text-gray-900">{statusLabel}</span>
+          {resolved.url && resolved.mode !== "official" ? (
+            <Button size="sm" variant="secondary" disabled={pending} onClick={refresh}>
+              <RefreshCw className="size-3.5" /> 刷新题库
+            </Button>
+          ) : null}
+        </div>
+        {activeStatus?.questionCount !== undefined ? (
+          <p className="t-label-12 mt-1.5 text-gray-700">
+            {activeStatus.questionCount} 道题，覆盖 {activeStatus.wordCount ?? 0} 个词
+          </p>
+        ) : null}
+        {activeStatus?.checkedAt ? (
+          <p className="t-label-12 mt-1 text-gray-700">最近验证：{new Date(activeStatus.checkedAt).toLocaleString("zh-CN", { hour12: false })}</p>
+        ) : null}
+        {activeStatus?.error ? <p className="t-label-12 mt-1 text-red-900">{activeStatus.error}</p> : null}
+        <p className="t-label-12 mt-2 break-all text-gray-700">{resolved.url ?? "当前不会读取公共题库"}</p>
+      </div>
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button className="sm:flex-1" disabled={pending} onClick={enableOfficial}>
+          {resolved.mode === "official" ? "刷新官方题库" : "一键启用官方题库"}
+        </Button>
+        <Button variant="secondary" disabled={pending || resolved.mode === "off"} onClick={disable}>停用公共题库</Button>
+      </div>
+
+      <div className="space-y-2 border-t border-gray-300 pt-3.5">
+        <label htmlFor={inputId} className="t-label-13 block font-medium text-gray-900">自定义公共题库</label>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input
+            id={inputId}
+            type="url"
+            value={customDraft}
+            onChange={(event) => setCustomDraft(event.target.value)}
+            placeholder="https://gist.githubusercontent.com/…/raw/…json"
+          />
+          <Button variant="secondary" disabled={pending || !customDraft.trim()} onClick={saveCustom}>保存并启用</Button>
+        </div>
+        <p className="t-label-12 text-gray-700">
+          {savedCustom ? "自定义地址已保存；切换到官方或停用后仍会保留。" : "支持单文件题库或 64 分片清单，不保存 GitHub 凭据。"}
+        </p>
+      </div>
+    </div>
+  );
+}

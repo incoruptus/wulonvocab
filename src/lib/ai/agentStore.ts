@@ -5,7 +5,7 @@ import type { ChatMessage } from "@/lib/lookup/ai";
  * AI 管家会话持久化（独立 IDB，按词库存）
  * ------------------------------------------------------------
  * - items：UI 气泡（含工具块）；messages：协议历史（含 system 与 tool 配对）；
- * - 聊天记录是设备本地资产：不进主 store、不随同步载荷传播；
+ * - 聊天记录是设备本地资产：不进主 store、不随同步载荷传播，但进入完整账户备份；
  * - 读时清洗（running/streaming 复位）、写时裁剪（防膨胀）。
  */
 

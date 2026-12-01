@@ -14,7 +14,8 @@ import { loadSyncMeta, saveSyncMeta, writeSafetySnapshot } from "./meta";
 import { mergeSync } from "./merge";
 import { gistFind, gistPull, gistPush, type GistCandidate } from "./transports/gist";
 import { isPairCodeWellFormed } from "./crypto";
-import type { MergeApplied, SyncState } from "./types";
+import { inspectGitHubGistMigration, type GitHubGistAccess } from "./githubGist";
+import type { MergeApplied, SyncGistConfig, SyncMeta, SyncState } from "./types";
 
 export type SyncPhase = "off" | "idle" | "syncing" | "ok" | "error";
 
@@ -85,25 +86,56 @@ export function backoffDelayMs(streak: number): number {
 }
 
 /** 跑一轮完整同步（拉 → 合并 → 推）。并发调用共享同一轮；manual 绕过退避。 */
-export function runGistSync(deps: SyncDeps, opts: { manual?: boolean } = {}): Promise<SyncOutcome> {
+export function runGistSync(
+  deps: SyncDeps,
+  opts: { manual?: boolean; githubAccess?: GitHubGistAccess; allowGistCreate?: boolean } = {},
+): Promise<SyncOutcome> {
   if (st.inFlight) return st.inFlight;
-  const task = runOnce(deps, opts.manual === true).finally(() => {
+  const task = runOnce(deps, opts).finally(() => {
     st.inFlight = null;
   });
   st.inFlight = task;
   return task;
 }
 
-async function runOnce(deps: SyncDeps, manual: boolean): Promise<SyncOutcome> {
+async function runOnce(
+  deps: SyncDeps,
+  opts: { manual?: boolean; githubAccess?: GitHubGistAccess; allowGistCreate?: boolean },
+): Promise<SyncOutcome> {
+  const manual = opts.manual === true;
   const meta = await loadSyncMeta();
   const cfg = meta.gist;
-  if (!cfg?.token) throw new Error("还没配置 GitHub Token，打开「同步向导」看一眼就会");
+  if (!cfg) throw new Error("还没配置跨端同步，打开「同步向导」看一眼就会");
   if (!cfg.pairCode || !isPairCodeWellFormed(cfg.pairCode)) {
     throw new Error("配对码还没就绪，在「自动同步」里生成一个，或粘贴另一台设备的配对码");
+  }
+  if (cfg.tokenSource !== "github-app" && !cfg.token) {
+    throw new Error("还没配置 GitHub Token，打开「同步向导」看一眼就会");
+  }
+  if (opts.githubAccess && cfg.tokenSource !== "github-app") {
+    throw new Error("当前同步配置不是 GitHub 登录授权，已停止自动迁移");
+  }
+  if (cfg.tokenSource === "github-app" && !opts.githubAccess) {
+    throw new Error("GitHub 本机授权尚未就绪，请重新连接 GitHub");
   }
   if (!manual && cfg.backoffUntil && Date.now() < cfg.backoffUntil) {
     return { pulled: false, pushed: false, applied: null, skipped: true };
   }
+
+  // GitHub 登录链路先做只读核验；计划 blocked 时不产生任何写请求。
+  let activeGistId = cfg.gistId;
+  let requiresBaseReset = false;
+  if (opts.githubAccess) {
+    const plan = await inspectGitHubGistMigration({
+      cfg,
+      access: opts.githubAccess,
+      allowCreate: opts.allowGistCreate === true,
+    });
+    if (plan.kind === "blocked") throw new Error(plan.reason);
+    activeGistId = plan.targetGistId;
+    requiresBaseReset = plan.requiresBaseReset;
+  }
+  const runCfg: SyncGistConfig = { ...cfg, token: opts.githubAccess?.accessToken ?? cfg.token, gistId: activeGistId };
 
   setStatus({ phase: "syncing", at: Date.now(), message: "正在同步…" });
   try {
@@ -115,66 +147,69 @@ async function runOnce(deps: SyncDeps, manual: boolean): Promise<SyncOutcome> {
     let remoteRevision: string | null = null;
 
     let remote = null as Awaited<ReturnType<typeof gistPull>> | null;
-    if (cfg.gistId) {
+    if (activeGistId) {
       try {
-        remote = await gistPull(cfg);
+        remote = await gistPull(runCfg);
       } catch (e) {
-        // 自家中转站被删也不致命：走发现逻辑另寻/新建（其余错误照常上抛）
-        if (!/找不到同步仓库/.test((e as Error).message)) throw e;
+        // 手工 Token 链路允许在旧站被删后重新发现；GitHub 登录链路必须停在只读核验结果上。
+        if (opts.githubAccess || !/找不到同步仓库/.test((e as Error).message)) throw e;
       }
     }
-    let parsed = remote ? await parseEnvelopeWithCode(remote.text, cfg.pairCode) : null;
+    let parsed = remote ? await parseEnvelopeWithCode(remote.text, runCfg.pairCode) : null;
 
-    // 中转站发现 / 认领：账号内同一配对共用同一个 Gist。
-    // 三端实测缺陷：旧版各端首同步都 POST 新建自己的 Gist、gistId 从不共享，
-    // 每台设备都在和自己的私有中转站对话（配对也永不相遇）。认领一律经「拉取 + 配对码解密验证」。
-    const candidates = await gistFind(cfg).catch((): GistCandidate[] => []);
+    // 手工 Token 链路保留原有发现/认领；认领先不落库，成功写回后才提交活动目标。
     const adopt = async (id: string): Promise<boolean> => {
       try {
-        const r = await gistPull({ ...cfg, gistId: id });
+        const r = await gistPull({ ...runCfg, gistId: id });
         if (!r) return false;
-        const p = await parseEnvelopeWithCode(r.text, cfg.pairCode); // 解不开 = 不是本配对的中转站
+        const p = await parseEnvelopeWithCode(r.text, runCfg.pairCode);
         remote = r;
         parsed = p;
-        await saveSyncMeta({ gist: { ...cfg, gistId: id } });
+        activeGistId = id;
+        requiresBaseReset = true;
         return true;
       } catch {
         return false;
       }
     };
-    if (!remote) {
-      // 无本地站（新设备）或自家站已失效：认领任一「能解密」的候选（候选按最新优先）
-      for (const cand of candidates) {
-        if (cand.id === cfg.gistId) continue;
-        if (await adopt(cand.id)) break;
-      }
-    } else {
-      const ownTagged = candidates.find((c) => c.id === cfg.gistId)?.exact ?? false;
-      // 常规收敛：切换到「同为本配对标识、且比自己更新」的中转站
-      const exactBetter = candidates.find((c) => c.exact && c.id !== cfg.gistId && c.updatedAt > remote!.revision);
-      if (exactBetter) {
-        await adopt(exactBetter.id);
-      } else if (!ownTagged) {
-        // 迁移窗口：自己的站还是旧描述（升级后尚未推送过）→ 认领首批「能解密」的他站（含同样是旧描述的站）
+    if (!opts.githubAccess) {
+      const candidates = await gistFind(runCfg).catch((): GistCandidate[] => []);
+      if (!remote) {
         for (const cand of candidates) {
-          if (cand.id === cfg.gistId) continue;
+          if (cand.id === activeGistId) continue;
           if (await adopt(cand.id)) break;
+        }
+      } else {
+        const ownTagged = candidates.find((c) => c.id === activeGistId)?.exact ?? false;
+        const exactBetter = candidates.find((c) => c.exact && c.id !== activeGistId && c.updatedAt > remote!.revision);
+        if (exactBetter) {
+          await adopt(exactBetter.id);
+        } else if (!ownTagged) {
+          for (const cand of candidates) {
+            if (cand.id === activeGistId) continue;
+            if (await adopt(cand.id)) break;
+          }
         }
       }
     }
 
+    let pendingBase: SyncMeta["base"] | undefined;
+    let pendingTombstones: SyncMeta["tombstones"] | undefined;
     if (remote && parsed) {
       remoteFiles = remote.fileNames;
       remoteRevision = remote.revision;
       const { envelope, payload } = parsed;
       if (envelope.deviceId !== meta.device.id) {
         const localState = await deps.getState();
+        const sameBaseTarget = !requiresBaseReset && (
+          meta.baseGistId === activeGistId || (meta.baseGistId === undefined && activeGistId === cfg.gistId)
+        );
         const res = mergeSync({
           local: localState,
           remote: payload,
           meta: {
-            base: meta.base,
-            lastSyncAt: meta.lastSyncAt,
+            base: sameBaseTarget ? meta.base : null,
+            lastSyncAt: sameBaseTarget ? meta.lastSyncAt : null,
             localDeviceId: meta.device.id,
             remoteDeviceId: payload.deviceId,
             tombstones: meta.tombstones,
@@ -183,43 +218,70 @@ async function runOnce(deps: SyncDeps, manual: boolean): Promise<SyncOutcome> {
         });
         await writeSafetySnapshot(JSON.stringify({ state: localState, tombstones: meta.tombstones, at: Date.now() }));
         await deps.applyState(res.state);
-        await saveSyncMeta({ base: res.nextBase, tombstones: res.nextTombstones, lastSyncAt: Date.now() });
+        pendingBase = res.nextBase;
+        pendingTombstones = res.nextTombstones;
         pulled = true;
         applied = res.applied;
         conflicts = res.conflicts.length;
       }
     }
+    if (requiresBaseReset && pendingBase === undefined) {
+      pendingBase = null;
+      pendingTombstones = meta.tombstones;
+    }
+    const committedBaseGistId = pendingBase === undefined ? meta.baseGistId : activeGistId;
 
-    // 2) 推送本端快照（内容与上轮相同则跳过）
+    // 2) 推送本端快照（内容与上轮相同则跳过；目标变化必须写一次）
     const fresh = await loadSyncMeta();
-    const current = fresh.gist ?? cfg;
+    const persisted = fresh.gist ?? cfg;
+    const current: SyncGistConfig = { ...persisted, gistId: activeGistId };
+    const transportCfg: SyncGistConfig = { ...current, token: runCfg.token };
     const payload = buildSyncPayload(await deps.getState(), {
       mode: "snapshot",
       deviceId: fresh.device.id,
       tombstones: fresh.tombstones,
     });
     const payloadHash = quickHash(payload);
+    const baseCommit: Partial<SyncMeta> = pendingBase === undefined ? {} : {
+      base: pendingBase,
+      baseGistId: committedBaseGistId,
+      tombstones: pendingTombstones ?? fresh.tombstones,
+    };
     let pushed = false;
-    if (current.lastPushHash !== payloadHash || !current.gistId) {
+    if (requiresBaseReset || current.lastPushHash !== payloadHash || !current.gistId) {
       const envelope = await buildEncryptedEnvelope(payload, {
         deviceId: fresh.device.id,
         hlcString: hlcToString(hlcNow(null, fresh.device.id)),
         pairCode: current.pairCode,
         baseCursor: remoteRevision,
       });
-      const res = await gistPush(current, serializeEnvelope(envelope), { existingFiles: remoteFiles });
+      const res = await gistPush(transportCfg, serializeEnvelope(envelope), { existingFiles: remoteFiles });
+      if (opts.githubAccess) {
+        const check = await gistPull({ ...transportCfg, gistId: res.gistId });
+        let verified: Awaited<ReturnType<typeof parseEnvelopeWithCode>> | null = null;
+        try {
+          verified = check ? await parseEnvelopeWithCode(check.text, current.pairCode) : null;
+        } catch {
+          // 写回内容无法解密或校验时同样视为未提交，保留旧活动配置。
+        }
+        if (!verified || quickHash(verified.payload) !== payloadHash) {
+          throw new Error("同步写回校验失败，未切换活动 Gist；旧配置与旧中转站仍保留");
+        }
+      }
       await saveSyncMeta({
         gist: { ...current, gistId: res.gistId, lastPushHash: payloadHash, failStreak: 0, backoffUntil: null, excludeGistIds: [] },
         lastSyncAt: Date.now(),
-      });
+        ...baseCommit,
+      }, { strict: true });
       pushed = true;
     } else if (current.failStreak || current.backoffUntil) {
       await saveSyncMeta({
         gist: { ...current, failStreak: 0, backoffUntil: null },
         lastSyncAt: Date.now(),
+        ...baseCommit,
       });
     } else {
-      await saveSyncMeta({ lastSyncAt: Date.now() });
+      await saveSyncMeta({ lastSyncAt: Date.now(), ...baseCommit });
     }
 
     setStatus({

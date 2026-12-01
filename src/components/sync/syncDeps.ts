@@ -15,6 +15,7 @@ export const syncDeps: SyncDeps = {
       lookupSources: s.lookupSources,
       dictionaries: s.dictionaries,
       exportPresets: s.exportPresets,
+      quizLibraries: s.quizLibraries,
       reviewEvents: await listReviewLogForSync(),
     };
   },

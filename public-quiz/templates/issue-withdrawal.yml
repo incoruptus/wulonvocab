@@ -1,0 +1,57 @@
+name: 公共选择题撤回
+description: 请求停止供给某道题或某个 revision，并记录撤回原因
+title: "[撤回] "
+labels: ["quiz-withdrawal"]
+body:
+  - type: markdown
+    attributes:
+      value: 撤回会生成按稳定题目 ID 与 revision 传播的记录。已经下载的公开副本不会自动消失。
+  - type: input
+    id: release-id
+    attributes:
+      label: 当前 releaseId
+      placeholder: release-...
+    validations:
+      required: true
+  - type: input
+    id: question-id
+    attributes:
+      label: 稳定题目 ID
+      placeholder: personal:...
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: 要撤回的 revision
+      description: 该版本及更旧版本将停止供给，更高 revision 可重新审核进入公共池。
+      placeholder: "1"
+    validations:
+      required: true
+  - type: dropdown
+    id: reason
+    attributes:
+      label: 撤回原因
+      options:
+        - 内容错误
+        - 授权问题
+        - 重复题目
+        - 低质量或误导
+        - 贡献者请求
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 撤回说明
+      description: 说明影响范围，以及是否存在更高 revision 的修正版。
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我理解撤回不会删除已经公开或下载的历史副本
+          required: true

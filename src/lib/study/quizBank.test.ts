@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Entry, SenseItem } from "../types";
 import { makeEntry } from "../presets";
-import { buildQuizContribution, loadSharedWordQuiz, loadWordQuizQuestion, shardForWord } from "./quizBank";
+import { buildPublicQuizBankFile, buildQuizContribution, loadSharedWordQuiz, loadWordQuizQuestion, shardForWord } from "./quizBank";
 import { createSampleBook } from "../presets";
 import { SAMPLE_QUIZ_QUESTIONS } from "./sampleQuizBank";
+import { normalizePublicQuizQuestionV2, publicQuizSenseMatchesV2, sha256Hex } from "./publicQuizContract";
+import { quizSenseAnchorOf } from "./quizIdentity";
+import { firstDefinition, firstTranslation, validateQuizQuestion } from "./quiz";
 
 function entry(): Entry {
   const sense: SenseItem = {
@@ -117,6 +120,94 @@ describe("公共 Word Quiz 题库", () => {
     }), { status: 200 })));
     const result = await loadWordQuizQuestion(target, [target], ["word2zh"], { bankUrl: "https://example.com/bank.json" });
     expect(result?.sharedId).toBe("public-1");
+  });
+
+  it("冷缓存正常学习先出本地题，不等待公共网络或实时 AI", async () => {
+    const target = createSampleBook().entries[0];
+    const fallback = SAMPLE_QUIZ_QUESTIONS.find((question) => question.word === target.headword && question.kind === "word2zh")!;
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await loadWordQuizQuestion(target, createSampleBook().entries, ["word2zh"], {
+      bankUrl: "https://example.com/bank.json",
+      fallbackQuestions: SAMPLE_QUIZ_QUESTIONS,
+      aiEnabled: true,
+      aiConfig: { baseUrl: "https://example.com/v1", apiKey: "test", model: "test" },
+      waitForPublicBank: false,
+      allowLiveAi: false,
+    });
+    expect(result?.options).toEqual(fallback.options);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("v2 单文件携带稳定义项与 revision，可被当前学习链路读取", async () => {
+    const target = createSampleBook().entries[0];
+    const source = SAMPLE_QUIZ_QUESTIONS.find((question) => question.word === target.headword && question.kind === "word2zh")!;
+    const file = buildPublicQuizBankFile([source], { author: "龙", license: "CC-BY-4.0" }, { entries: [target] });
+    expect(file.schemaVersion).toBe(2);
+    expect(file.questions[0].senseId).toMatch(/^sense-v1-/);
+    expect(file.questions[0].revision).toBe(1);
+    const normalized = normalizePublicQuizQuestionV2(file.questions[0]);
+    expect(normalized).not.toBeNull();
+    expect(publicQuizSenseMatchesV2(normalized!, quizSenseAnchorOf(target))).toBe(true);
+    expect(validateQuizQuestion(file.questions[0], {
+      word: target.headword,
+      pos: source.pos,
+      kind: source.kind,
+      translation: firstTranslation(target)?.text,
+      definition: firstDefinition(target)?.text,
+    })).not.toBeNull();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(file), { status: 200 })));
+    const result = await loadSharedWordQuiz(target, "word2zh", "https://example.com/v2.json");
+    expect(result?.question.sharedId).toBe(`personal:${source.id}`);
+    expect(result?.question.revision).toBe(1);
+  });
+
+  it("v2 分片按 release 与 SHA-256 校验，损坏内容不回退为可用题", async () => {
+    const target = createSampleBook().entries[0];
+    const source = SAMPLE_QUIZ_QUESTIONS.find((question) => question.word === target.headword && question.kind === "word2zh")!;
+    const file = buildPublicQuizBankFile([source], { author: "社区", license: "CC0-1.0" }, { entries: [target] });
+    const shardUrl = "https://example.com/releases/main.json";
+    const manifestUrl = "https://example.com/releases/manifest.json";
+    const checksum = await sha256Hex(JSON.stringify(file));
+    const manifest = {
+      format: "wulonvocab-public-quiz-bank",
+      schemaVersion: 2,
+      releaseId: file.releaseId,
+      updatedAt: file.updatedAt,
+      files: [{ id: "main", url: shardUrl, sha256: checksum, questionCount: 1, wordCount: 1 }],
+      index: { [target.headword.toLowerCase()]: "main" },
+      withdrawals: [],
+      questionCount: 1,
+      wordCount: 1,
+    };
+    const fetchMock = vi.fn(async (input: string) => new Response(JSON.stringify(input === manifestUrl ? manifest : file), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect((await loadSharedWordQuiz(target, "word2zh", manifestUrl))?.question.revision).toBe(1);
+
+    const tamperedManifestUrl = "https://example.com/releases/tampered-manifest.json";
+    const tamperedShardUrl = "https://example.com/releases/tampered.json";
+    vi.stubGlobal("fetch", vi.fn(async (input: string) => new Response(JSON.stringify(input === tamperedManifestUrl
+      ? { ...manifest, files: [{ ...manifest.files[0], url: tamperedShardUrl }] }
+      : { ...file, updatedAt: "2026-11-27T00:00:00.000Z" }), { status: 200 })));
+    expect(await loadSharedWordQuiz(target, "word2zh", tamperedManifestUrl)).toBeNull();
+  });
+
+  it("v2 同词不同义项与已撤回题目不会被供给", async () => {
+    const target = createSampleBook().entries[0];
+    const source = SAMPLE_QUIZ_QUESTIONS.find((question) => question.word === target.headword && question.kind === "word2zh")!;
+    const file = buildPublicQuizBankFile([source], { author: "社区", license: "CC0-1.0" }, { entries: [target] });
+    const otherSense = {
+      ...target,
+      values: {
+        ...target.values,
+        senses: [{ ...(target.values.senses as SenseItem[])[0], id: "other", translation: "完全不同的义项" }],
+      },
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(file), { status: 200 })));
+    expect(await loadSharedWordQuiz(otherSense, "word2zh", "https://example.com/v2.json")).toBeNull();
+    const withdrawn = { ...file, withdrawals: [{ id: file.questions[0].id, revision: 1, at: new Date().toISOString() }] };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(withdrawn), { status: 200 })));
+    expect(await loadSharedWordQuiz(target, "word2zh", "https://example.com/v2.json")).toBeNull();
   });
 
   it("贡献包只含题目与署名，不带学习数据或凭据", async () => {

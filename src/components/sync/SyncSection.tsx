@@ -59,6 +59,7 @@ export function SyncSection() {
       lookupSources: s.lookupSources,
       dictionaries: s.dictionaries,
       exportPresets: s.exportPresets,
+      quizLibraries: s.quizLibraries,
       reviewEvents: await listReviewLogForSync(),
     };
   };

@@ -1,13 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { buildEnvelope, buildSyncPayload, parseEnvelope, stableJson, syncFileName } from "./pack";
 import { hasSyncedSettingChange, type SyncState } from "./types";
+import { SAMPLE_QUIZ_QUESTIONS } from "../study/sampleQuizBank";
 
 const state: SyncState = {
   books: [],
-  settings: { theme: "dark", accent: "violet", uiScale: 1, sidebarCollapsed: false, lastBookId: "x" },
+  settings: {
+    theme: "dark", accent: "violet", uiScale: 1, sidebarCollapsed: false, lastBookId: "x",
+    githubIdentity: { githubId: "42", login: "example-user", displayName: "Example", connectedAt: 1 },
+  },
   lookupSources: [],
   dictionaries: [],
   exportPresets: [],
+  quizLibraries: [{ id: "lib", name: "个人题库", questions: [{
+    ...SAMPLE_QUIZ_QUESTIONS[0], id: "q", updatedAt: 1,
+    contribution: { status: "private", revision: 2 },
+    reports: [{ id: "report-1", kind: "correction", reason: "复核选项", status: "ready", questionRevision: 2, at: 2 }],
+  }], createdAt: 1, updatedAt: 1 }],
 };
 
 describe("同步域设置变更判定", () => {
@@ -32,6 +41,12 @@ describe("同步包封包/解析", () => {
     expect(round.payload.settings).toBeTruthy();
     expect(round.payload.settings && "lastBookId" in round.payload.settings).toBe(false);
     expect(round.payload.exportPresets).toEqual([]);
+    expect(round.payload.settings?.githubIdentity).toEqual(state.settings.githubIdentity);
+    expect(JSON.stringify(round.payload)).not.toContain("accessToken");
+    expect(JSON.stringify(round.payload)).not.toContain("refreshToken");
+    expect(round.payload.quizLibraries?.[0].questions[0].id).toBe("q");
+    expect(round.payload.quizLibraries?.[0].questions[0].contribution).toEqual({ status: "private", revision: 2 });
+    expect(round.payload.quizLibraries?.[0].questions[0].reports?.[0].id).toBe("report-1");
     expect(stableJson(round.payload)).toBe(stableJson(payload));
   });
 

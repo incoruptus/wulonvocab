@@ -1,0 +1,82 @@
+name: 公共选择题纠错
+description: 报告一道已发布选择题的义项、答案、选项或表述问题
+title: "[纠错] "
+labels: ["quiz-correction"]
+body:
+  - type: markdown
+    attributes:
+      value: 请只提交题目内容与必要证据，不要附带词库、学习记录、设备信息或凭据。
+  - type: input
+    id: release-id
+    attributes:
+      label: releaseId
+      description: 从公共题库状态或 manifest 中复制
+      placeholder: release-...
+    validations:
+      required: true
+  - type: input
+    id: question-id
+    attributes:
+      label: 稳定题目 ID
+      placeholder: personal:...
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: revision
+      description: 当前有问题的公开版本号
+      placeholder: "1"
+    validations:
+      required: true
+  - type: input
+    id: sense-id
+    attributes:
+      label: senseId
+      placeholder: sense-v1-...
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 选择题子型
+      options:
+        - word2def
+        - def2word
+        - zh2word
+        - word2zh
+    validations:
+      required: true
+  - type: input
+    id: word
+    attributes:
+      label: 单词与词性
+      placeholder: "cairn n."
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: 问题类型
+      options:
+        - 正确答案错误
+        - 义项或词性不匹配
+        - 混淆项说明不充分
+        - 选项或线索表述有误
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 问题说明与建议修正
+      description: 写清当前内容、问题原因和建议内容。若涉及授权，请说明许可。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 必要证据
+      description: 可附自撰例句、义项对照或来源说明。不要粘贴受版权保护的大段词典内容。
+    validations:
+      required: false

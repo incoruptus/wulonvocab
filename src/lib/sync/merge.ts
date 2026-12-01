@@ -1,11 +1,13 @@
-import type { AppSettings, Entry, ExportPreset, LocalDictMeta, LookupSourceConfig, Wordbook } from "../types";
+import type { AppSettings, Entry, ExportPreset, LocalDictMeta, LookupSourceConfig, QuizLibrary, Wordbook } from "../types";
 import { deriveStatusFromSrs } from "../study/engine";
 import { emptyDailyLog, type StudyDailyLog } from "../study/types";
 import { mergeSavedViews } from "../viewPrefs";
 import { mergePersonalQuizQuestions } from "../study/quizBank";
+import { isQuizLibrary, migrateQuizLibraries } from "../study/quizLibrary";
 import { normalizeReviewEvent, pruneReviewEvents, type ReviewLogEvent } from "../study/reviewLog";
 import { stripLookupSourceCredentials, stripSourceCredentials } from "../credentials";
-import { pickLocalSettings } from "./types";
+import { normalizeGitHubIdentitySettings } from "../githubIdentity";
+import { pickLocalSettings, syncTombstoneKey } from "./types";
 import { quickHash, stableJson } from "./pack";
 import type {
   BaseHashes,
@@ -36,7 +38,8 @@ const TOMBSTONE_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 
 /** 同步域设置的规范指纹：排除 lastBookId、设备本地字段（theme/accent）与 updatedAt 元数据 */
 function syncedSettingsHash(s: Partial<AppSettings>): string {
-  const { theme: _theme, accent: _accent, lastBookId: _last, updatedAt: _updated, ...rest } = s;
+  const normalized = normalizeGitHubIdentitySettings(s as AppSettings);
+  const { theme: _theme, accent: _accent, lastBookId: _last, updatedAt: _updated, ...rest } = normalized;
   void _theme;
   void _accent;
   void _last;
@@ -48,7 +51,7 @@ function bookHashes(book: Wordbook): BaseHashes["books"][string] {
   return {
     schemaHash: quickHash(book.schema),
     exportSettingsHash: quickHash(book.exportSettings),
-    metaHash: quickHash({ name: book.name, description: book.description ?? "", tags: book.tags, meta: book.meta ?? null, studyState: book.studyState ?? "active" }),
+    metaHash: quickHash({ name: book.name, description: book.description ?? "", tags: book.tags, meta: book.meta ?? null, studyState: book.studyState ?? "active", quizLibraryId: book.quizLibraryId ?? null }),
     studyConfigHash: quickHash(book.study?.config ?? null),
   };
 }
@@ -62,7 +65,9 @@ export function computeBaseHashes(state: SyncState): BaseHashes {
   for (const d of state.dictionaries) dictionaries[d.id] = quickHash(d);
   const exportPresets: Record<string, string> = {};
   for (const p of state.exportPresets ?? []) exportPresets[p.id] = quickHash(p);
-  return { settings: syncedSettingsHash(state.settings), books, lookupSources, dictionaries, exportPresets };
+  const quizLibraries: Record<string, string> = {};
+  for (const library of state.quizLibraries ?? []) quizLibraries[library.id] = quickHash(library);
+  return { settings: syncedSettingsHash(state.settings), books, lookupSources, dictionaries, exportPresets, quizLibraries };
 }
 
 /* ---------------- 通用裁决 ---------------- */
@@ -257,6 +262,73 @@ function mergeBookPersonalQuiz(
   return local?.length === 0 || remote?.length === 0 ? [] : undefined;
 }
 
+/* ---------------- 用户级题库合并 ---------------- */
+
+function questionTombstone(library: QuizLibrary, questionId: string, tombstones: Map<string, SyncTombstone>): SyncTombstone | undefined {
+  const current = tombstones.get(syncTombstoneKey({ kind: "personalQuiz", id: questionId, libraryId: library.id }));
+  const legacy = library.originBookId
+    ? tombstones.get(syncTombstoneKey({ kind: "personalQuiz", id: questionId, bookId: library.originBookId }))
+    : undefined;
+  if (!current) return legacy;
+  if (!legacy) return current;
+  return current.deletedAt >= legacy.deletedAt ? current : legacy;
+}
+
+function mergeQuizLibraries(
+  local: QuizLibrary[],
+  remote: QuizLibrary[] | undefined,
+  tombstones: Map<string, SyncTombstone>,
+  meta: MergeInput["meta"],
+  resolutions: Record<string, "local" | "remote">,
+  conflicts: MergeConflict[],
+): QuizLibrary[] {
+  const localById = new Map(local.filter(isQuizLibrary).map((library) => [library.id, library]));
+  const remoteById = new Map((remote ?? []).filter(isQuizLibrary).map((library) => [library.id, library]));
+  const orderedIds = [...localById.keys(), ...[...remoteById.keys()].filter((id) => !localById.has(id))];
+  const out: QuizLibrary[] = [];
+  for (const id of orderedIds) {
+    const lb = localById.get(id);
+    const rb = remoteById.get(id);
+    const libraryTomb = tombstones.get(syncTombstoneKey({ kind: "quizLibrary", id }));
+    if (libraryTomb && libraryTomb.deletedAt >= Math.max(lb?.updatedAt ?? 0, rb?.updatedAt ?? 0)) continue;
+    if (lb && !rb) {
+      out.push({ ...lb, questions: lb.questions.filter((question) => {
+        const tomb = questionTombstone(lb, question.id, tombstones);
+        return !tomb || tomb.deletedAt < question.updatedAt;
+      }) });
+      continue;
+    }
+    if (!lb && rb) {
+      out.push({ ...rb, questions: rb.questions.filter((question) => {
+        const tomb = questionTombstone(rb, question.id, tombstones);
+        return !tomb || tomb.deletedAt < question.updatedAt;
+      }) });
+      continue;
+    }
+    if (!lb || !rb) continue;
+    const localWins = lwwWins(lb.updatedAt, meta.localDeviceId, rb.updatedAt, meta.remoteDeviceId);
+    let side: "local" | "remote" = localWins ? "local" : "remote";
+    const metadataDiffers = stableJson({ name: lb.name, description: lb.description ?? "", originBookId: lb.originBookId }) !== stableJson({ name: rb.name, description: rb.description ?? "", originBookId: rb.originBookId });
+    if (metadataDiffers && meta.lastSyncAt !== null && lb.updatedAt > meta.lastSyncAt && rb.updatedAt > meta.lastSyncAt) {
+      const key = `quizLibrary:${id}`;
+      const forced = resolutions[key];
+      side = forced ?? side;
+      conflicts.push({ entityKey: key, kind: "quizLibrary", label: lb.name, chosen: side, canFlip: forced === undefined });
+    }
+    const winner = side === "local" ? lb : rb;
+    const merged = mergePersonalQuizQuestions(lb.questions, rb.questions).filter((question) => {
+      const tomb = questionTombstone(winner, question.id, tombstones);
+      return !tomb || tomb.deletedAt < question.updatedAt;
+    });
+    out.push({
+      ...winner,
+      questions: merged,
+      updatedAt: Math.max(lb.updatedAt, rb.updatedAt, ...merged.map((question) => question.updatedAt), 0),
+    });
+  }
+  return out;
+}
+
 /* ---------------- 主体 ---------------- */
 
 export function mergeSync(input: MergeInput): MergeResult {
@@ -279,7 +351,7 @@ export function mergeSync(input: MergeInput): MergeResult {
     ...remote.tombstones.map((t) => ({ ...t, deviceId: t.deviceId || meta.remoteDeviceId })),
   ]);
   const nextTombstones = now > 0 ? allTombstones.filter((t) => now - t.deletedAt < TOMBSTONE_TTL_MS) : allTombstones;
-  const tombByKey = new Map(allTombstones.map((t) => [`${t.kind}:${t.bookId ?? ""}:${t.id}`, t]));
+  const tombByKey = new Map(allTombstones.map((t) => [syncTombstoneKey(t), t]));
 
   // ---- Books ----
   const localBooks = new Map<string, Wordbook>(local.books.map((b) => [b.id, b]));
@@ -404,25 +476,27 @@ export function mergeSync(input: MergeInput): MergeResult {
   }
 
   // ---- Settings（lastBookId 与设备本地字段：明暗/强调色 永久排除） ----
-  let settings: AppSettings = local.settings;
+  const localSettings = normalizeGitHubIdentitySettings(local.settings);
+  let settings: AppSettings = localSettings;
   if (remote.settings) {
-    const lh = syncedSettingsHash(local.settings);
-    const rh = syncedSettingsHash(remote.settings);
+    const remoteSettings = normalizeGitHubIdentitySettings(remote.settings);
+    const lh = syncedSettingsHash(localSettings);
+    const rh = syncedSettingsHash(remoteSettings);
     const verdict = trioVerdict({ baseHash: meta.base?.settings, localHash: lh, remoteHash: rh });
     let side: "local" | "remote" = verdict === "remote" ? "remote" : "local";
     if (verdict === "conflict") {
       const forced = resolutions["settings"];
       // 按「较新变更胜」；平局（如双方都是升级前的旧数据，均无时间戳）按设备号确定性裁决——
       // 同一对设备在双方视角下必然收敛到同一侧，不会来回翻转
-      const lu = local.settings.updatedAt ?? 0;
-      const ru = (remote.settings as AppSettings).updatedAt ?? 0;
+      const lu = localSettings.updatedAt ?? 0;
+      const ru = remoteSettings.updatedAt ?? 0;
       const byTime = lu !== ru ? (lu > ru ? "local" : "remote") : meta.localDeviceId >= meta.remoteDeviceId ? "local" : "remote";
       side = forced ?? byTime;
       conflicts.push({ entityKey: "settings", kind: "settings", label: "应用设置", chosen: side, canFlip: forced === undefined });
     }
     if (side === "remote") {
       // 远端包可能来自旧版本（其中仍带 theme/accent）——防御性剔除后再叠加本机外观，外观永不跨设备覆盖
-      const remoteCore: Partial<AppSettings> = { ...remote.settings };
+      const remoteCore: Partial<AppSettings> = { ...remoteSettings };
       delete remoteCore.theme;
       delete remoteCore.accent;
       delete remoteCore.lastBookId;
@@ -520,12 +594,15 @@ export function mergeSync(input: MergeInput): MergeResult {
     }
   }
 
+  const mergedLibraries = mergeQuizLibraries(local.quizLibraries ?? [], remote.quizLibraries, tombByKey, meta, resolutions, conflicts);
+  const migrated = migrateQuizLibraries(outBooks, mergedLibraries);
   const state: SyncState = {
-    books: outBooks,
+    books: migrated.books,
     settings,
     lookupSources: outSrcFiltered,
     dictionaries: outDict,
     exportPresets: outPresetsFiltered,
+    quizLibraries: migrated.quizLibraries,
     reviewEvents: mergeReviewEvents(local.reviewEvents, remote.reviewEvents, now),
   };
 
@@ -543,7 +620,7 @@ export function mergeSync(input: MergeInput): MergeResult {
 function mergeAllTombstones(list: SyncTombstone[]): SyncTombstone[] {
   const map = new Map<string, SyncTombstone>();
   for (const t of list) {
-    const key = `${t.kind}:${t.bookId ?? ""}:${t.id}`;
+    const key = syncTombstoneKey(t);
     const prev = map.get(key);
     if (!prev) {
       map.set(key, t);

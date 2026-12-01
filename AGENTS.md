@@ -22,8 +22,15 @@
 | `npm test` | Vitest 单测（改核心库必跑） |
 | `npm run check:encoding` | 编码守卫：扫描源码字符串中的乱码残留（应为 0） |
 | `npm run e2e:sync` | 双设备同步 E2E（无头双上下文；需本地 dev server，不进 CI） |
-| `npm run e2e:study-settings` | 学习模式、复习参数分组、题库与关于页 E2E（需本地 dev server） |
+| `npm run e2e:study-settings` | 学习模式、复习参数分组、用户级题库、共享备份与关于页 E2E（需本地 dev server） |
+| `npm run e2e:quiz-coverage` | 设置题库入口、v2 公共覆盖、批量补题深链、失败隔离与 390px E2E（响应桩） |
+| `npm run e2e:ai-quiz` | AI 批量生成、候选预览编辑、预算用量、确认入库与 390px E2E（响应桩，不调用真实 AI） |
+| `npm run e2e:github-identity` | GitHub 身份入口、未配置禁用、资料水合、令牌剥离、显示名、断开、无效回调与 390px E2E（模拟传输） |
 | `npm run e2e:public-bank` | 真实公共 Gist 读取与 word2def 验收；需设置 `WV_PUBLIC_BANK_URL` 与本地 dev server |
+| `npm run quiz:release:build` | 将 v2 公共题打包为不可变分片、manifest 与 latest 指针；只写本地输出目录 |
+| `npm run quiz:release:verify` | 校验本地 release 的 SHA-256、索引、计数、义项身份与撤回 |
+| `npm run quiz:release:rollback` | 校验旧 release 后将 latest 指针回滚到该版本 |
+| `npm run quiz:release:schema` | 重新生成 `public-quiz/schema/v2.schema.json` |
 | `npm run sync:skill` | 修改 `skill/` 后必须运行，使应用内下载同步 |
 | `npm run validate -- file.json` | 校验词表 JSON |
 
@@ -103,6 +110,12 @@
   已连接的设备要收敛到「最新更新的本配对中转站」；「重新创建」经 `excludeGistIds` 跳过旧站。
   **绝不允许「无 gistId 就 POST 新建」**——三端实测主凶：各端各建私有站，gistId 从不共享，配对也永不相遇。
   `multidevice.test.ts`（World 模型）是此行为的回归测试，改传输层必须保持绿。
+  **GitHub 自动 Gist 迁移**：新链路默认关闭；用户令牌只在单次同步内存中使用，不写入 `SyncMeta`。先只读发现并拉取解密，
+  已有明确旧 Gist 时只核验旧目标，无旧目标时多个可解密候选必须阻塞；认领先不提交活动配置，目标变化重置 base，
+  推送后必须拉回解密核对载荷指纹，失败保留旧配置。禁止删除旧 Gist、清空学习进度或同时向两个中转站双写；
+  跨端同步页只在本机授权存在时显示切换入口，自动创建默认关闭；切换前手工 Token、Gist 与 base 存 `gistFallback` 供显式回退。
+  全局调度与手动同步统一经 `loadGitHubSyncOptions` 读取单次授权，不得把用户令牌写进活动配置或回退配置；
+  真实账号演练只使用独立测试账号与夹具，详见 `docs/DECISION-GITHUB-GIST-MIGRATION-2026-11.md`。
   **PeerJS 直传（面对面档）**：会话码一码两用（`derivePeerId` 确定性推导信令房间 + 作 AES-GCM 钥匙）；
   信封格式与 Gist 档完全一致（`buildEncryptedEnvelope`/`parseEnvelopeWithCode`），合并复用同步包预览管线；
   分片 40k 字符/帧（`transports/peer.ts`，JSON 转义膨胀余量）；**禁止在此链路引入任何中转服务器**（信令除外）。
@@ -110,7 +123,7 @@
   `__wvSyncEngine`——Turbopack 同模块多副本或增量缓存陈旧时（实测：设置改动静默、控件加载态失效），
   模块级变量会「丢注册」；**同步相关改动后若出现改动静默/状态不更新，先重启 dev server 再排查**。
   **AI 管家**：流式经 `streamChatCompletionMessage`（`stream:true` 显式开启，默认旧路径保证单测稳定）；
-  会话持久化在独立 IDB（`ai/agentStore.ts`，key `chat:<bookId>`）——**聊天记录是设备本地资产，不进主 store、不随同步载荷传播**。
+  会话持久化在独立 IDB（`ai/agentStore.ts`，key `chat:<bookId>`）——**聊天记录是设备本地资产，不进主 store、不随同步载荷传播，但进入完整账户备份**。
   **OCR**：tesseract.js 动态加载（worker 会话复用，中止即终止重置）；产物经 `extractWordTokens` 清洗为单词 tokens 后走统一导入管线。
   **手账笔记带**：`kind:"band"` 块（`splittable:false` + `glueWithPrev`）——分页器保证与上一块同列；渲染必须同时接 PrintDocument 与 MeasureLayer；2 栏降级单列。
 13. **关键内容即时落盘**：批量导入的新建 / 替换词库、追加 / 替换词条必须走 `flushSoon()`，不能只依赖 400ms 防抖；导入后可能立即跳转或关页。相关 E2E 必须覆盖快速导航后的持久化，不以固定睡眠替代断言。
@@ -141,7 +154,7 @@
 4. `npm install`（慢则 `npm config set registry https://registry.npmmirror.com`）。
 5. **验证**：`npm run typecheck && npm test`（以当前测试输出为准）→ `npm run dev` 打开 localhost:3000。
 6. **不要拷贝**：`node_modules/`、`.next/`、`out/`、`public/fonts/`、`public/pdfjs/`（首次 dev/build 自动生成）。
-7. 无仓库外的私密文件需要搬运（无 .env / keystore）。API Key 与自定义 Authorization 凭据已隔离到独立本机 IDB，不进主 store、同步与备份；加载旧数据时自动迁移并擦除旧副本。
+7. 无仓库外的私密文件需要搬运（无 .env / keystore）。API Key、自定义 Authorization 与 GitHub 用户访问/刷新令牌已隔离到独立本机 IDB，不进主 store、同步与备份；加载旧数据时自动迁移并擦除旧副本。GitHub 身份公开资料会同步，换机后如需调用 GitHub API 仍须在本机重新授权。
 8. **到岗体检**：`git log --oneline -5` + `npm test`；安卓线从 `docs/PLAN-2026-10.md` §7（Capacitor 路线）与本文件约定继续。
 9. **双机分工**：开发机 A（本机）专注**网页端**；安卓工程在**开发机 B**（有 JDK/SDK/Studio），以 Git 仓库为唯一交接面。
    安卓**实施定稿**见 `docs/ANDROID.md`（含五格 IA、顶栏双层、纵向预算、CI APK、自托管 OTA、keystore 流程）——B 机 Agent 拉库即按其执行。
@@ -225,10 +238,35 @@
   **Cloze 准入**：只读词条已有例句或显式开启的 AI 补句，最多 12 词、目标恰好一次，支持明确保存的词形；
   生成句仍须通过同一本地校验，AI 句缓存于独立本机 IDB，不进入同步与备份；B2 的来源想法是给句填空，产品名独立为 Cloze；
   **公共题库与生成物**：公共 GitHub 仓库维护、公共 Gist 只读分发；应用匿名按需拉分片并再次本地校验；
-  AI 题与本机下载缓存可重建，留本机；待上传贡献包、举报记录是用户数据，目标随同步；贡献必须用户预览并授权，
-  不含学习记录、词库内容、设备 ID、API Key 或个人笔记；
-  **保存视图同步**：命名 `SavedView` 是词库用户数据，已随书同步与备份；当前排序 / 筛选 / 分区选择 / 折叠态仍是设备本地状态；
-  **复习事件同步**：稳定 ID、撤销补偿与清空标记已同步，按 180 天 / 5,000 条确定性滚动保留；
+  **公共契约**：读取兼容 v1，新导出为 v2；稳定 `senseId` 按规范化词头、词性、中英文义项生成，仅用于匹配，不是安全摘要；
+  revision、releaseId、SHA-256 与 withdrawals 共同约束公共版本；分片清单必须带词到文件的 `index`，不得按词扫描全库；
+  **不可变发布**：`scripts/public-quiz-release.mjs` 是本地发布真源，输出 `releases/<releaseId>/` 与可回滚 `latest.json`；
+  同 releaseId 禁止覆盖，发布前必须重新生成 Schema、跑 `npm test` 并用 `quiz:release:verify` 校验；
+  发布器拒绝学习字段、错误 senseId、同 revision 冲突与无许可署名；`public-quiz/templates/` 与 `public-quiz/CODEOWNERS` 只是未来外部仓库模板，未获授权不得复制发布或修改外部资源；
+  **覆盖缺口**：`/settings/quiz` 是题库主入口，按词 + 词性 + 义项 + 子型计算；公共 error / partial / off 不产生缺题或批量补题结论；
+  个人覆盖只看当前词库引用的 `QuizLibrary`，AI 候选只看本机未忽略且重新校验通过者；批量补题只携带实际缺失子型；
+  旧 `/quiz-libraries` 复用同一工作区，词库题库页只保留分层、引用与覆盖摘要，不再内嵌编辑器；
+  **个人题库真源**：用户级 `QuizLibrary`，词库只用 `quizLibraryId` 引用；旧 `Wordbook.personalQuizBank` 仅用于水合、旧端合并与备份迁移，不再写入；
+  题库与题目均进同步和备份，删除写墓碑，撤销恢复清墓碑；个人题保存义项快照，同词头义项不兼容时不得自动复用；
+  **AI 候选题与批量任务**：AI 候选、任务、用量与预算保存在独立本机 IDB `wulonvocab-ai-quiz-v1`，不进入同步或历史，但进入完整账户备份；
+  候选业务身份由提示版本、词头、词性、子型、中英文义项与稳定候选表决定，不含模型或 Base URL；读取时重新过同一校验与举报隔离；
+  正常学习只读已有候选，不实时请求；批量按「一个词 × 勾选子型」一次请求，逐子型校验，单项失败不丢同批成功结果；
+  任务支持暂停、取消、恢复、显式重试与同任务单飞，全局串行，默认每小时 30 次，429 按 `Retry-After` 冷却；
+  任务只保存最小请求数据、来源 ID 与模型，不保存凭据、Base URL、SRS、标签或笔记；用户预览或编辑并选择目标 `QuizLibrary` 后才保存为个人题；
+  待上传贡献包、举报记录是用户数据，目标随同步；贡献必须用户预览并授权，不含学习记录、词库内容、设备 ID、API Key 或个人笔记；
+- **逐题贡献状态**：`quizContribution.ts` 是个人题发布状态真源；仅自己 → 已发布 → 停止后续同步只能前进，停止后不得恢复；
+  本机内容 `revision` 与 `publicRevision` 分离，内容编辑才递增本机版本，举报只追加记录；公共快照指纹用于识别发布后的本地修改；
+  贡献状态与举报记录随 `QuizLibrary` 同步和备份，合并按状态等级与记录 ID 去重；复制题必须重置为私人草稿；
+  生成公共投稿文件不改变公开状态，并排除停止后续同步的题；逐题上传与状态回传尚未实现；
+  公共题构建必须使用字段白名单，禁止展开个人题对象，举报记录与贡献状态不得进入公共文件；
+  **GitHub 身份适配层**：`githubIdentity.ts` 是公开资料真源，`githubOAuth.ts` 负责网页授权码、随机 state、S256 PKCE、10 分钟会话、
+  回调校验、可注入令牌交换与 `/user` 读取；GitHub ID/登录名只能来自验证后资料，显示名可独立修改；
+  访问令牌、刷新令牌与 PKCE verifier 不进入主 store、同步包、备份或公共题包，令牌只写独立本机 IDB；
+  公开配置仅限 Client ID、HTTPS 回调、交换服务地址与可选 repository ID，不读取 Client Secret；外部 App、交换服务与公共仓库未配置前保持禁用，
+  模拟传输验收不得写成真实 OAuth 已联通，显示名与身份资料不得模拟管理员权限；
+  **保存视图同步**：命名 `SavedView` 是词库用户数据，已随书同步与备份；当前排序 / 筛选 / 分区选择 / 折叠态仍是设备本地状态，不跨端同步，但进入完整账户备份；
+  **复习事件同步**：稳定 ID、撤销补偿与清空标记已同步，按 180 天 / 5,000 条确定性滚动保留；完整备份保留本机现有原始事件，不受同步滚动裁剪影响；
+  **完整账户备份**：设置页导出 `.wvbackup` 压缩包，manifest 逐文件记录字节数与 SHA-256；覆盖主 store、复习日志、临时视图偏好、AI 会话、题目纠错报告、AI 候选/任务/用量/预算、本地词典正文、同步墓碑与配对配置。凭据、GitHub 令牌、设备身份/游标、安全快照与可重建缓存排除；压缩包未加密，含同步配对码。恢复先验证全部文件与结构，再替换本机数据；设备身份保留，同步 base 重建。旧 `wulonvocab-backup` JSON 仍兼容；
   **凭据本地化**：API Key 与自定义 HTTP 的 Authorization 等凭据已独立本机保管，不进入 `buildSyncPayload`、备份或公共题包；
   **拼写与 IME 硬规则**：隐藏词头题作答前不显示答案、不朗读，composition 期间禁止提交，输入框不触发全局评分热键；
   首次提交定终身，精确 Good、一字符之差 Hard、其他 Again，精确且已有回忆成功证据才可升 Easy；提交后输入禁用，只保留反馈与继续；
@@ -237,7 +275,7 @@
   **规则档规划硬规则**：时间不足先减新词，积压不删除、不改 due，考试前两周进一步压缩新词；
   弱词优先只重排当前复习队列且最多 20%，不增删、不直接改评分；学习批次限随机、主题 / 情景标签、来源、频率，新词 5–10 词。
 - **设置信息架构**：`/settings` 是分组索引页，具体内容一律放二级页
-  （`/settings/study|appearance|sources|dictionaries|sync|data|about`，统一经 `SettingsShell` 带返回导航），
+  （`/settings/study|appearance|sources|dictionaries|sync|data|about|quiz`，统一经 `SettingsShell` 带返回导航），
   新增通用设置项就近入册、不得堆回索引页；**学习首页只保留开始学习的基础项**（每日新词上限 / 学习模式 / 出题顺序 /
   本场允许相似词 / 自动发音 + 通用学习偏好入口）；**按词库复习参数已迁入词库工作区第三个「复习参数」Tab**，
   题库为第四个 Tab；旧设置 `?book=` 深链保持兼容，不复制配置。
@@ -262,13 +300,13 @@
   （`HistoryHotkeys`）；面板提供 导航 / 最近词库 / 动作（撤销、重做、新建词库、开始学习、导出）/ 主题，
   逻辑在 `lib/commandPalette.ts`（纯函数，可单测），组件 `app/CommandPalette.tsx` 挂根布局；
   入口在 TopNav（桌面门控 + 键帽提示）；新增高频动作须同时登记进面板与本节；
-  **撤销/重做（`lib/history.ts` 中间件）**：只跟踪内容域（`books / lookupSources / dictionaries / exportPresets`），
+  **撤销/重做（`lib/history.ts` 中间件）**：只跟踪内容域（`books / quizLibraries / lookupSources / dictionaries / exportPresets`），
   结构共享快照、500ms 同签名合并（逐键输入算一步）、深度 40；**评分（applyReview/undoReview/resetEntrySrs）、
   同步合并（applySyncState）、整库恢复（importBackupJson）必须 `suppress()` 包裹**（后两者还会 `clear()` 历史）；
   undo/redo 后由 `alignTombstones` 对齐墓碑（恢复的项清墓碑、被撤销掉的项补墓碑，书级与 deleteBook 同粒度）；
   带 `[data-native-undo]` 的输入（命令面板筛选框）保留浏览器原生撤销；
 - **路由结构**：`/` 品牌首页、`/books` 词库列表、`/learn` 学习中心、`/study?id=` 学习会话、
-  `/book?id=` 工作区、`/book/export?id=` 导出工作室。
+  `/book?id=` 工作区、`/settings/quiz` 题库主入口、`/quiz-libraries` 旧题库兼容路由、`/book/export?id=` 导出工作室。
 
 ## 部署约束（GitHub Pages 静态导出）
 

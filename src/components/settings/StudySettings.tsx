@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input, SwitchRow } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Card, CardTitle, SegmentedControl } from "@/components/ui/misc";
-import { normalizePublicQuizBankUrl } from "@/lib/study/quizBankUrl";
+import { PublicQuizBankSettings } from "@/components/settings/PublicQuizBankSettings";
 
 /** 跨词库通用学习偏好；按词库参数已迁入词库工作区。 */
 export function StudySettings() {
@@ -149,24 +149,8 @@ export function StudySettings() {
           </div>
         ) : null}
       </div>
-      <div className="space-y-1.5 border-t border-gray-300 pt-3.5">
-        <div className="t-label-13 font-medium text-gray-900">公共选择题题库</div>
-        <Input
-          type="url"
-          defaultValue={settings.quizBankUrl ?? ""}
-          placeholder="https://gist.githubusercontent.com/…/manifest.json"
-          onBlur={(event) => {
-            const normalized = normalizePublicQuizBankUrl(event.target.value);
-            if (normalized === null) {
-              toast.error("题库清单地址必须使用 HTTPS，且格式正确");
-              event.target.value = settings.quizBankUrl ?? "";
-              return;
-            }
-            event.target.value = normalized;
-            if (normalized !== (settings.quizBankUrl ?? "")) setSettings({ quizBankUrl: normalized || undefined });
-          }}
-        />
-        <p className="t-label-12 text-gray-700">匿名读取公共 Gist 的清单与分片，不需要 GitHub Token。留空仍可使用个人题库、内置编辑题、AI 与本机缓存；分层选择在词库工作区的「题库」页。</p>
+      <div className="border-t border-gray-300 pt-3.5">
+        <PublicQuizBankSettings />
       </div>
     </Card>
   );

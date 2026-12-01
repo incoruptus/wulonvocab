@@ -42,7 +42,9 @@ describe("个人公共题库", () => {
   it("个人题按较新版本合并且保持稳定 ID", () => {
     const original = SAMPLE_QUIZ_QUESTIONS[0];
     const newer = { ...original, updatedAt: 10, pos: "v." };
-    expect(mergePersonalQuizQuestions([{ ...original, updatedAt: 1 }], [newer])).toEqual([newer]);
+    expect(mergePersonalQuizQuestions([{ ...original, updatedAt: 1 }], [newer])).toEqual([
+      { ...newer, contribution: { status: "private", revision: 1 } },
+    ]);
   });
 
   it("个人题与公共题使用同一校验器", () => {

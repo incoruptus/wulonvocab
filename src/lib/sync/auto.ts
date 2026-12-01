@@ -15,6 +15,7 @@
 
 import { toast } from "sonner";
 import { runGistSync, type SyncDeps } from "./engine";
+import { loadGitHubSyncOptions } from "./githubSyncOptions";
 import { loadSyncMeta } from "./meta";
 
 interface AutoGlobal {
@@ -55,9 +56,9 @@ async function runDeferredPush(): Promise<void> {
   try {
     const meta = await loadSyncMeta();
     const gist = meta.gist;
-    if (!gist?.enabled || !gist.token || !gist.pairCode) return;
+    if (!gist?.enabled || !gist.pairCode) return;
     if (gist.backoffUntil && Date.now() < gist.backoffUntil) return;
-    await runGistSync(d);
+    await runGistSync(d, await loadGitHubSyncOptions(gist));
   } catch {
     /* 引擎已广播错误状态 */
   }
@@ -77,9 +78,9 @@ export function requestSyncNow(opts: { silent?: boolean } = {}): Promise<boolean
     try {
       const meta = await loadSyncMeta();
       const gist = meta.gist;
-      if (!gist?.enabled || !gist.token || !gist.pairCode) return true; // 未启用自动同步：无需等待
+      if (!gist?.enabled || !gist.pairCode) return true; // 未启用自动同步：无需等待
       if (gist.backoffUntil && Date.now() < gist.backoffUntil) return false;
-      await runGistSync(d);
+      await runGistSync(d, await loadGitHubSyncOptions(gist));
       if (!opts.silent && Date.now() - state.lastImmediateNoticeAt > 1600) {
         state.lastImmediateNoticeAt = Date.now();
         toast.success("设置已同步到云端");

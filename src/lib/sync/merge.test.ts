@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Entry, ExportPreset, Wordbook } from "../types";
+import type { Entry, ExportPreset, QuizLibrary, Wordbook } from "../types";
 import { createEmptyBook, defaultExportSettings } from "../presets";
 import type { ReviewLogEvent } from "../study/reviewLog";
 import { DEFAULT_VIEW_PREFS, type SavedView } from "../viewPrefs";
@@ -59,9 +59,10 @@ function mkPayload(deviceId: string, books: Wordbook[]): SyncPayloadV1 {
   };
 }
 
-function mkState(books: Wordbook[]): SyncState {
+function mkState(books: Wordbook[], quizLibraries: QuizLibrary[] = []): SyncState {
   return {
     books,
+    quizLibraries,
     settings: { theme: "light", accent: "blue", uiScale: 1, sidebarCollapsed: false, lastBookId: "local-book" },
     lookupSources: [],
     dictionaries: [],
@@ -151,8 +152,9 @@ describe("mergeSync · 个人题库", () => {
     const local = mkState([{ ...mkBook("b1", 100), personalQuizBank: [a] }]);
     const remote = [{ ...mkBook("b1", 100), personalQuizBank: [newerA, b] }];
     const result = mergeSync(mkInput(local, remote));
-    expect(result.state.books[0].personalQuizBank?.map((question) => question.id)).toEqual(["q-a", "q-b"]);
-    expect(result.state.books[0].personalQuizBank?.[0].updatedAt).toBe(30);
+    expect(result.state.quizLibraries?.[0].questions.map((question) => question.id)).toEqual(["q-a", "q-b"]);
+    expect(result.state.quizLibraries?.[0].questions[0].updatedAt).toBe(30);
+    expect(result.state.books[0].personalQuizBank).toBeUndefined();
   });
 
   it("个人题墓碑阻止旧端恢复，较晚重建可存活", () => {
@@ -160,9 +162,77 @@ describe("mergeSync · 个人题库", () => {
     const local = mkState([mkBook("b1", 100)]);
     const remote = [{ ...mkBook("b1", 100), personalQuizBank: [question] }];
     const deleted = mergeSync(mkInput(local, remote, { tombstones: [tomb({ kind: "personalQuiz", id: question.id, bookId: "b1", deletedAt: 60 })] }));
-    expect(deleted.state.books[0].personalQuizBank).toBeUndefined();
+    expect(deleted.state.quizLibraries).toEqual([]);
     const recreated = mergeSync(mkInput(local, [{ ...remote[0], personalQuizBank: [{ ...question, updatedAt: 70 }] }], { tombstones: [tomb({ kind: "personalQuiz", id: question.id, bookId: "b1", deletedAt: 60 })] }));
-    expect(recreated.state.books[0].personalQuizBank).toHaveLength(1);
+    expect(recreated.state.quizLibraries?.[0].questions).toHaveLength(1);
+  });
+});
+
+describe("mergeSync · 用户级题库", () => {
+  const library = (id: string, updatedAt: number, questions = [{ ...SAMPLE_QUIZ_QUESTIONS[0], id: `${id}-q`, updatedAt }]): QuizLibrary => ({
+    id, name: `题库-${id}`, questions, createdAt: 1, updatedAt,
+  });
+
+  it("远端新增题库无需词库即可并入，旧载荷缺省不删本地", () => {
+    const local = mkState([], [library("local", 10)]);
+    const input = mkInput(local, []);
+    input.remote.quizLibraries = [library("remote", 20)];
+    expect(mergeSync(input).state.quizLibraries?.map((item) => item.id)).toEqual(["remote", "local"]);
+    expect(mergeSync(mkInput(local, [])).state.quizLibraries?.map((item) => item.id)).toEqual(["local"]);
+  });
+
+  it("同题库双端新增题保留并集，同 ID 取较新版本", () => {
+    const a = { ...SAMPLE_QUIZ_QUESTIONS[0], id: "q-a", updatedAt: 10 };
+    const b = { ...SAMPLE_QUIZ_QUESTIONS[1], id: "q-b", updatedAt: 20 };
+    const local = mkState([], [library("lib", 20, [a])]);
+    const input = mkInput(local, []);
+    input.remote.quizLibraries = [library("lib", 30, [{ ...a, updatedAt: 30 }, b])];
+    const result = mergeSync(input);
+    expect(result.state.quizLibraries?.[0].questions.map((question) => question.id)).toEqual(["q-a", "q-b"]);
+    expect(result.state.quizLibraries?.[0].questions[0].updatedAt).toBe(30);
+  });
+
+  it("公开状态不被旧私有版本回退，两端举报记录按 ID 合并", () => {
+    const localQuestion = {
+      ...SAMPLE_QUIZ_QUESTIONS[0], id: "q-shared", updatedAt: 100,
+      contribution: { status: "stopped" as const, revision: 3 },
+      reports: [{ id: "r-local", kind: "correction" as const, reason: "本机纠错", status: "ready" as const, questionRevision: 3, at: 100 }],
+    };
+    const remoteQuestion = {
+      ...SAMPLE_QUIZ_QUESTIONS[0], id: "q-shared", updatedAt: 200,
+      contribution: { status: "private" as const, revision: 4 },
+      reports: [{ id: "r-remote", kind: "withdrawal" as const, reason: "远端撤回", status: "draft" as const, questionRevision: 4, at: 200 }],
+    };
+    const local = mkState([], [library("lib", 100, [localQuestion])]);
+    const input = mkInput(local, []);
+    input.remote.quizLibraries = [library("lib", 200, [remoteQuestion])];
+    const merged = mergeSync(input).state.quizLibraries?.[0].questions[0];
+    expect(merged?.contribution).toEqual({ status: "stopped", revision: 4 });
+    expect(merged?.reports?.map((report) => report.id)).toEqual(["r-remote", "r-local"]);
+  });
+
+  it("题库墓碑删除题库并解除词库引用，较晚重建可恢复", () => {
+    const linked = { ...mkBook("b1", 10), quizLibraryId: "lib" };
+    const local = mkState([linked], [library("lib", 20)]);
+    const input = mkInput(local, []);
+    input.remote.quizLibraries = [library("lib", 20)];
+    input.meta.tombstones = [tomb({ kind: "quizLibrary", id: "lib", deletedAt: 30 })];
+    const deleted = mergeSync(input);
+    expect(deleted.state.quizLibraries).toEqual([]);
+    expect(deleted.state.books[0].quizLibraryId).toBeUndefined();
+    input.meta.tombstones = [];
+    input.remote.quizLibraries = [library("lib", 40)];
+    expect(mergeSync(input).state.quizLibraries?.[0].id).toBe("lib");
+  });
+
+  it("题目墓碑按题库隔离，不误删另一题库的同 ID 题", () => {
+    const question = { ...SAMPLE_QUIZ_QUESTIONS[0], id: "same-id", updatedAt: 20 };
+    const local = mkState([], [library("a", 20, [question]), library("b", 20, [question])]);
+    const input = mkInput(local, []);
+    input.meta.tombstones = [tomb({ kind: "personalQuiz", id: "same-id", libraryId: "a", deletedAt: 30 })];
+    const result = mergeSync(input);
+    expect(result.state.quizLibraries?.find((item) => item.id === "a")?.questions).toEqual([]);
+    expect(result.state.quizLibraries?.find((item) => item.id === "b")?.questions).toHaveLength(1);
   });
 });
 
@@ -337,6 +407,21 @@ describe("mergeSync · SRS / 日志", () => {
 });
 
 describe("mergeSync · 设置与收敛", () => {
+  it("GitHub 身份随设置同步，意外夹带的令牌字段被剥离", () => {
+    const local = mkState([]);
+    local.settings.githubIdentity = { githubId: "1", login: "local-user", displayName: "Local", connectedAt: 1 };
+    const input = mkInput(local, [], { base: computeBaseHashes(local), lastSyncAt: 1 });
+    input.remote.settings = {
+      uiScale: 1,
+      sidebarCollapsed: false,
+      githubIdentity: { githubId: "2", login: "remote-user", displayName: "Remote", connectedAt: 2, accessToken: "secret-token" } as never,
+    };
+    const result = mergeSync(input);
+    expect(result.state.settings.githubIdentity).toEqual({ githubId: "2", login: "remote-user", displayName: "Remote", connectedAt: 2 });
+    expect(JSON.stringify(result.state.settings)).not.toContain("secret-token");
+    expect(JSON.stringify(result.nextBase)).not.toContain("secret-token");
+  });
+
   it("设置单边改取改方（同步域字段）；lastBookId 与明暗/强调色永远保持 local", () => {
     const local = mkState([]);
     const base = computeBaseHashes(local);

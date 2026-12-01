@@ -10,6 +10,7 @@ import { loadSyncMeta } from "@/lib/sync/meta";
 import { createPeerTransfer, type PeerTransfer } from "@/lib/sync/transports/peer";
 import type { SyncPayloadV1 } from "@/lib/sync/types";
 import { useAppStore } from "@/lib/store";
+import { listReviewLogForSync } from "@/lib/study/reviewLog";
 import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Dialog, DialogBody, DialogHeader } from "@/components/ui/overlay";
@@ -88,7 +89,7 @@ export function PeerSyncDialog({
     const meta = await loadSyncMeta();
     const s = useAppStore.getState();
     const payload = buildSyncPayload(
-      { books: s.books, settings: s.settings, lookupSources: s.lookupSources, dictionaries: s.dictionaries, exportPresets: s.exportPresets },
+      { books: s.books, settings: s.settings, lookupSources: s.lookupSources, dictionaries: s.dictionaries, exportPresets: s.exportPresets, quizLibraries: s.quizLibraries, reviewEvents: await listReviewLogForSync() },
       { mode: "snapshot", deviceId: meta.device.id, tombstones: meta.tombstones },
     );
     const envelope = await buildEncryptedEnvelope(payload, {

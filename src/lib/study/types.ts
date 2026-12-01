@@ -68,7 +68,7 @@ export interface StudyConfig {
   choiceTimeLimits: ChoiceTimeLimits;
   /** 选择题答对后询问「稳 / 猜」（猜 → Hard，更贴近真实记忆） */
   choiceConfidence: boolean;
-  /** 显式允许 AI 生成 Word Quiz；默认关，公共题库与词条字段仍可出题 */
+  /** 允许学习读取本机已生成的 AI 候选题；正常学习不实时请求，默认关 */
   aiWordQuiz: boolean;
   /** 相似词避让：形近或义近的词不紧挨着出现（易混组可用「本场允许」临时放行） */
   similarityAvoid: boolean;

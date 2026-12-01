@@ -96,6 +96,7 @@ export interface ChatMessage {
 export interface ChatCompletionResult {
   content: string;
   toolCalls: ToolCall[];
+  usage?: { inputTokens?: number; outputTokens?: number };
 }
 
 interface ChatResponseMessage {
@@ -106,9 +107,37 @@ interface ChatResponseMessage {
 interface ChatResponse {
   choices?: { message?: ChatResponseMessage }[];
   error?: { message?: string };
+  usage?: { prompt_tokens?: unknown; completion_tokens?: unknown };
 }
 
 const EMPTY_RESULT_HINT = "模型未返回内容";
+
+function retryAfterMs(header: string | null): number | undefined {
+  if (!header) return undefined;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const at = Date.parse(header);
+  return Number.isFinite(at) ? Math.max(0, at - Date.now()) : undefined;
+}
+
+function parseUsage(usage: ChatResponse["usage"]): ChatCompletionResult["usage"] {
+  if (!usage) return undefined;
+  const inputTokens = typeof usage.prompt_tokens === "number" ? usage.prompt_tokens : undefined;
+  const outputTokens = typeof usage.completion_tokens === "number" ? usage.completion_tokens : undefined;
+  return inputTokens == null && outputTokens == null ? undefined : { inputTokens, outputTokens };
+}
+
+async function throwHttpError(res: Response): Promise<never> {
+  const text = await res.text();
+  let msg = `HTTP ${res.status}`;
+  try {
+    const err = JSON.parse(text) as ChatResponse;
+    if (err.error?.message) msg = err.error.message;
+  } catch {
+    if (text.trim()) msg = `HTTP ${res.status}：${text.trim().slice(0, 200)}`;
+  }
+  throw new LookupError(msg, { status: res.status, retryAfterMs: retryAfterMs(res.headers.get("retry-after")) });
+}
 
 /** 解析 OpenAI 兼容响应体（非流式与流式降级共用） */
 function parseChatJson(text: string): ChatCompletionResult {
@@ -134,7 +163,7 @@ function parseChatJson(text: string): ChatCompletionResult {
     (c) => c && typeof c.id === "string" && typeof c.function?.name === "string" && typeof c.function?.arguments === "string",
   );
   if (!content && !toolCalls.length) throw new LookupError(EMPTY_RESULT_HINT);
-  return { content, toolCalls };
+  return { content, toolCalls, usage: parseUsage((parsed as ChatResponse).usage) };
 }
 
 /**
@@ -191,17 +220,8 @@ export async function chatCompletionMessage(
         }
         throw new LookupError(`无法连接 AI 接口（${(e as Error).message}）；请检查 Base URL 与网络/跨域是否可用`);
       }
+      if (!res.ok) await throwHttpError(res);
       const text = await res.text();
-      if (!res.ok) {
-        let msg = `HTTP ${res.status}`;
-        try {
-          const err = JSON.parse(text) as ChatResponse;
-          if (err.error?.message) msg = err.error.message;
-        } catch {
-          if (text.trim()) msg = `HTTP ${res.status}：${text.trim().slice(0, 200)}`;
-        }
-        throw new LookupError(msg);
-      }
       let parsed: ChatCompletionResult;
       try {
         parsed = parseChatJson(text);
@@ -250,6 +270,7 @@ export interface SseToolDelta {
 export interface SseDelta {
   content?: string;
   toolCalls?: SseToolDelta[];
+  usage?: ChatCompletionResult["usage"];
 }
 
 /**
@@ -269,11 +290,13 @@ export function createSseParser(onDelta: (d: SseDelta) => void): { feed: (chunk:
     } catch {
       return;
     }
+    const usage = parseUsage((obj as { usage?: ChatResponse["usage"] }).usage);
     const delta = (obj as { choices?: { delta?: { content?: unknown; tool_calls?: unknown } }[] }).choices?.[0]?.delta;
-    if (!delta) return;
+    if (!delta && !usage) return;
     const out: SseDelta = {};
-    if (typeof delta.content === "string" && delta.content) out.content = delta.content;
-    if (Array.isArray(delta.tool_calls)) {
+    if (usage) out.usage = usage;
+    if (delta && typeof delta.content === "string" && delta.content) out.content = delta.content;
+    if (delta && Array.isArray(delta.tool_calls)) {
       const calls = (
         delta.tool_calls as { index?: unknown; id?: unknown; function?: { name?: unknown; arguments?: unknown } }[]
       )
@@ -286,7 +309,7 @@ export function createSseParser(onDelta: (d: SseDelta) => void): { feed: (chunk:
         }));
       if (calls.length) out.toolCalls = calls;
     }
-    if (out.content || out.toolCalls) onDelta(out);
+    if (out.content || out.toolCalls || out.usage) onDelta(out);
   };
   return {
     feed(chunk: string) {
@@ -356,17 +379,7 @@ export async function streamChatCompletionMessage(
       }
       throw new LookupError(`无法连接 AI 接口（${(e as Error).message}）；请检查 Base URL 与网络/跨域是否可用`);
     }
-    if (!res.ok) {
-      const text = await res.text();
-      let msg = `HTTP ${res.status}`;
-      try {
-        const err = JSON.parse(text) as ChatResponse;
-        if (err.error?.message) msg = err.error.message;
-      } catch {
-        if (text.trim()) msg = `HTTP ${res.status}：${text.trim().slice(0, 200)}`;
-      }
-      throw new LookupError(msg);
-    }
+    if (!res.ok) await throwHttpError(res);
     const ctype = res.headers.get("content-type") ?? "";
     if (!/event-stream/i.test(ctype) || !res.body) {
       // 服务端不支持流式：退回整体 JSON（把完整文本作为一次 delta 播出）
@@ -378,8 +391,10 @@ export async function streamChatCompletionMessage(
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let content = "";
+    let usage: ChatCompletionResult["usage"];
     const acc = new Map<number, { id: string; name: string; args: string }>();
     const parser = createSseParser((d) => {
+      if (d.usage) usage = d.usage;
       if (d.content) {
         content += d.content;
         opts.onDelta?.(d.content);
@@ -414,7 +429,7 @@ export async function streamChatCompletionMessage(
       }))
       .filter((c) => c.function.name);
     if (!content && !toolCalls.length) throw new LookupError(EMPTY_RESULT_HINT);
-    return { content, toolCalls };
+    return { content, toolCalls, usage };
   } finally {
     done();
   }

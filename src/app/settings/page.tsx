@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Archive, ChevronRight, Database, GraduationCap, Info, Palette, RefreshCw, Wifi } from "lucide-react";
+import { Archive, ChevronRight, Database, GitFork, GraduationCap, Info, Library, Palette, RefreshCw, Wifi } from "lucide-react";
 import { TopNav } from "@/components/app/TopNav";
 import { Card } from "@/components/ui/misc";
 
@@ -9,6 +9,7 @@ const GROUPS = [
     label: "学习与内容",
     items: [
       { href: "/settings/study", icon: GraduationCap, title: "学习", desc: "复习参数、选择题题型、直选键位与退出去向" },
+      { href: "/settings/quiz", icon: Library, title: "题库", desc: "公共覆盖缺口、AI 补题与个人题库" },
       { href: "/settings/sources", icon: Wifi, title: "检索数据源", desc: "在线词典、AI 与自定义接口" },
       { href: "/settings/dictionaries", icon: Database, title: "本地词库", desc: "内置离线词典与自行导入的数据集" },
     ],
@@ -18,6 +19,7 @@ const GROUPS = [
     items: [
       { href: "/settings/appearance", icon: Palette, title: "外观", desc: "主题与强调色（本机偏好）" },
       { href: "/settings/sync", icon: RefreshCw, title: "跨端同步", desc: "多台设备之间自动对齐" },
+      { href: "/settings/identity", icon: GitFork, title: "GitHub 身份", desc: "贡献者资料、显示名与本机授权" },
       { href: "/settings/data", icon: Archive, title: "备份与恢复", desc: "导出备份、恢复与清空数据" },
       { href: "/settings/about", icon: Info, title: "关于", desc: "版本、鸣谢与技术栈" },
     ],

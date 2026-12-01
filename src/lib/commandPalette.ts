@@ -42,6 +42,7 @@ export function buildCommands(input: {
     // 导航
     { id: "go-learn", group: "导航", label: "学习中心", hint: "今日复习", keywords: "xuexi xuexizhongxin learn study fuxi", run: { kind: "navigate", href: "/learn" } },
     { id: "go-books", group: "导航", label: "词库列表", keywords: "ciku books list cidian", run: { kind: "navigate", href: "/books" } },
+    { id: "go-quiz-libraries", group: "导航", label: "题库", keywords: "tiku quiz xuanzeti personal coverage", run: { kind: "navigate", href: "/settings/quiz" } },
     { id: "go-import", group: "导航", label: "导入词表", keywords: "daoru import json csv", run: { kind: "navigate", href: "/import" } },
     { id: "go-skill", group: "导航", label: "AI Skill 规范", keywords: "ai skill guifan", run: { kind: "navigate", href: "/skill" } },
     { id: "go-settings", group: "导航", label: "设置", keywords: "shezhi settings", run: { kind: "navigate", href: "/settings" } },

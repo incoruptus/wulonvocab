@@ -522,6 +522,11 @@
   font-weight: 600;
 }
 
+/* 通知位于主导航之上、模态弹层之下，避免遮挡对话框底部操作。 */
+[data-sonner-toaster] {
+  z-index: 40 !important;
+}
+
 /* sonner 定位归位：桌面端距底 40px（曾实测整条叠在视口下缘外 32px，操作按钮点不到） */
 [data-sonner-toaster][data-y-position="bottom"] {
   bottom: 40px !important;
