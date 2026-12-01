@@ -1,9 +1,9 @@
 # WulonVocab 交接文档
 
 > 交接日期：2026-12-01 ｜ 面向对象：接手本项目的下一位 Agent
-> 一句话：**本地优先（无后端）的单词本网页应用**，0.3.0 已提交、部署到 Pages 并完成线上验收；2026-11-26 至 12-01 的官方默认源、用户级题库、AI 候选、v2 公共契约、覆盖缺口、逐题贡献、完整备份、GitHub OAuth 身份与自动 Gist 适配、Vercel 令牌交换已完成施工与本地自动验收，并随本轮提交发布到 Pages。真实账号只读认领已通过，正式写回对账与第二设备收敛仍待线上验收。
+> 一句话：**本地优先（无后端）的单词本网页应用**，0.3.0 已提交、部署到 Pages 并完成线上验收；2026-11-26 至 12-01 的官方默认源、用户级题库、AI 候选、v2 公共契约、覆盖缺口、逐题贡献、完整备份、GitHub OAuth 身份与自动 Gist 适配、Vercel 令牌交换已完成施工与本地自动验收，并随本轮提交发布到 Pages。真实账号的只读认领、首次写回、两台设备收敛、刷新令牌轮换与账号密钥封装自愈均已验收；回滚演练与移除设备仍未做。
 >
-> **阅读顺序**：`AGENTS.md`（硬约定，必须先读）→ 本文件（现状与待办）→ `docs/PRODUCT-LOGIC.md`（项目结构与逻辑总览）→ `docs/DECISIONS-PENDING.md`（决策状态与外部前置）→ `docs/ROADMAP.md`（路线图与拍板记录）→ `docs/PLAN-2026-11.md`（批次施工与交付记录）→ 需要动学习/题库时先读 `docs/research/word-quiz-definitions-2026-11.md`。`research/word-quiz-2026-10.md` 仅作历史存档。
+> **阅读顺序**：[`docs/INDEX.md`](INDEX.md)（文档地图）→ `AGENTS.md`（硬约定，必须先读）→ 本文件（现状与待办）→ `docs/PRODUCT-LOGIC.md`（项目结构与逻辑总览）→ `docs/ARCHITECTURE.md`（当前代码分层与管线）→ `docs/DECISIONS-PENDING.md`（决策状态与外部前置）→ `docs/ROADMAP.md`（路线图与拍板记录）→ 需要动学习/题库时先读 `docs/research/word-quiz-definitions-2026-11.md`。`research/word-quiz-2026-10.md` 仅作历史存档，`docs/archive/` 不表示现状。
 
 ---
 
@@ -12,24 +12,24 @@
 | 项 | 值 |
 |---|---|
 | 仓库 | `D:\Creation\Caddy Wulon\WulonVocab`，remote `incoruptus/wulonvocab`，分支 `main` |
-| 工作区 | **0.3.0 已提交、推送并部署**；阶段一至阶段四、发布工具、逐题贡献、完整备份、GitHub 身份与自动 Gist 适配已随本轮提交发布；GitHub OAuth App `WulonVocab-Auth` 与 Vercel 令牌交换已上线，真实账号只读认领通过，正式写回对账待线上验收 |
+| 工作区 | **0.3.0 已提交、推送并部署**；本轮 UI 与文档整理改动未提交；阶段一至阶段四、发布工具、逐题贡献、完整备份、GitHub 身份与自动 Gist 适配已随 0.3.0 发布；GitHub OAuth App `WulonVocab-Auth` 与 Vercel 令牌交换已上线 |
 | 0.3.0 发布提交 | `f857e07`，包含 0.3.0 四子型题库、混搭学习、同步整理与发布审计修复 |
 | 版本 | `package.json` = **0.3.0**，tag `v0.3.0` 已推送 |
 | 已发布 | `v0.1.0` tag + GitHub Release：https://github.com/incoruptus/wulonvocab/releases/tag/v0.1.0 ；`v0.2.0` 未创建 Release；`v0.3.0` 已打 tag，未创建 Release |
 | 线上地址 | https://incoruptus.github.io/wulonvocab/ （basePath `/wulonvocab`） |
 | 部署 | 0.3.0 由 `main` 触发 Pages 部署；运行 `45648171921` 构建成功，首次部署遇 GitHub 502，重跑失败步骤后 attempt 2 成功 |
 | 公共题库 | 龙已创建公开 Gist `2446bf2794a4c2ff5de271ec7feb9e67`；稳定 Raw 地址为 `https://gist.githubusercontent.com/incoruptus/2446bf2794a4c2ff5de271ec7feb9e67/raw/wulonvocab-public-bank.json`，当前 40 道 approved 题 |
-| 测试基线 | **0.3.0 线上基线：337 单测 / 49 文件**；同步 E2E 15/15、学习设置 E2E 32/32、真实公共 Gist E2E 7/7；生产依赖审计 0 漏洞；编码与 BOM 检查 0；类型与 lint 通过；生产构建 19 页与 Pages 导出通过 |
-| 2026-12-01 本地验收 | **455 单测 / 66 文件**；同步 E2E 15/15、学习设置 E2E 45/45、覆盖缺口 E2E 14/14、GitHub Identity E2E 13/13、GitHub Sync E2E 10/10、完整备份 E2E 20/20；类型、编码通过，Pages 重建 22 页 |
+| 测试基线 | **0.3.0 线上基线（历史）：337 单测 / 49 文件**；当前本地基线见下一行 |
+| 2026-12-01 本地验收 | **463 单测 / 67 文件**；同步 E2E 15/15、学习设置 E2E 45/45、覆盖缺口 E2E 14/14、GitHub Identity E2E 13/13、GitHub Sync E2E 10/10、AI 题库 E2E 16/16、完整备份 E2E 20/20、真实公共 Gist E2E 8/8；类型、lint、编码通过，生产构建与 Pages 导出通过 |
 | GitHub 授权 | OAuth App **WulonVocab-Auth**（Client ID `Ov23li5CsvRcX0qfecsU`），回调查本地与线上两条；令牌交换部署于 `https://wulonvocab-auth.vercel.app`，端点 `/exchange`、`/refresh`、`/sync-key`、`/health`；Client Secret 与同步主密钥仅在 Vercel Secret 与仓库外凭据文件 |
 | 账号派生同步 | 2026-12-01 上线并实测：Gist 存 `wulonvocab-sync-key.json`，新设备只登录 GitHub 即自动认领，零配对码；全新浏览器档案拉取 3 本词库、545 个词条 |
-| 同步 Gist | 唯一同步目标 `9252eb23244b4c4d69c365806d270bde`，只读认领显示 3 本词库、545 个词条；线上正式写回与刷新令牌轮换未验收 |
+| 同步 Gist | 唯一同步目标 `9252eb23244b4c4d69c365806d270bde`；首次写回、双设备收敛、刷新令牌轮换与封装文件自愈已验收；回滚演练与移除设备未验收 |
 
 > 2026-11-25：0.2.0 的批次一「秩序与口径」、批次二「初学与状态」与批次三「规则档智能 + 题型」已提交并部署，未创建 tag 或 GitHub Release。0.3.0 新增四子型选择题、独立 Cloze 与混搭、个人/公共题库、四子型独立计时、保存视图与复习事件同步、凭据隔离和关于页原理说明；已提交 `f857e07`、推送 `v0.3.0` 并完成 Pages 部署与线上验收。真机触控与真实设备视觉验收仍待补做。
 >
 > 2026-11-26：阶段一已把官方 Gist 设为内置默认公共源，新增官方/自定义/停用三态与老设置迁移；公共缓存与 AI 缓存分离，学习缓存命中立即出题，冷缓存先本地回退，后台用 ETag 更新，损坏更新保留旧缓存。阶段二已把个人题迁为用户级 `QuizLibrary`，支持跨词库引用、义项快照、同步备份与墓碑兼容。阶段三已打通设备本地 AI 候选与批量生成，正常学习只复用候选，题库页支持暂停恢复、预算冷却、候选预览编辑与确认入库。阶段四本地部分已实现 v2 契约、稳定义项、revision/撤回、SHA-256 分片校验、`/settings/quiz` 覆盖缺口与批量补题，并新增不可变版本发布器、校验器、回滚指针和治理模板；公共仓库、真实 OAuth 联通、逐题上传和管理员权限尚未实施。
 >
-> 2026-11-27：完整账户备份已审计并补齐。旧按钮只覆盖主 store，现改为 `.wvbackup` 压缩包，逐文件 SHA-256 校验，纳入复习日志、临时视图、AI 会话、纠错报告、AI 候选/任务/用量/预算、本地词典正文与同步墓碑；凭据、GitHub 令牌、设备身份/游标和可重建缓存明确排除。恢复先校验后替换，同步 base 重建，旧 JSON 兼容；隔离浏览器往返 20/20。压缩包未加密且含配对码。后续真实 GitHub App 演练必须先由用户导出并另行保存完整备份。
+> 2026-11-27：完整账户备份已审计并补齐。旧按钮只覆盖主 store，现改为 `.wvbackup` 压缩包，逐文件 SHA-256 校验，纳入复习日志、临时视图、AI 会话、纠错报告、AI 候选/任务/用量/预算、本地词典正文与同步墓碑；凭据、GitHub 令牌、设备身份/游标和可重建缓存明确排除。恢复先校验后替换，同步 base 重建，旧 JSON 兼容；隔离浏览器往返 20/20。压缩包未加密且含底层配对码（同步数据密钥），分享备份前必须确认接收方可信。后续真实 GitHub App 演练必须先由用户导出并另行保存完整备份。
 
 > 2026-11-27：逐题贡献数据模型与 GitHub 身份适配层已本地交付。个人题新增仅自己、已发布、停止后续同步三种状态，本机内容 revision 与公共 revision 分离，举报、纠错与撤回记录随题同步和备份；状态只能前进，复制题重置为私人草稿，生成公共投稿文件会排除停止后续同步的题。身份页已接入验证后 GitHub 资料、显示名、PKCE、state、回调与本机令牌隔离；2026-12-01 已改用 OAuth App 完成真实授权与 secret Gist 发现。UI 回访已移除顶栏重复题库入口，把覆盖缺口改为共享表格/紧凑列表并统一 Geist 复选框与 lucide 展开图标。自动 Gist 已实现只读迁移计划、歧义阻塞、base 目标隔离和写回解密校验，真实账号只读认领已通过。
 
@@ -52,8 +52,9 @@ src/lib/            types、sections（14 种字段注册表）、presets、stor
                     study/（engine、queue、quiz、keys、advice、metrics、heatmap、tts、keymap）
                     export/（paginate、print、themes）、lookup/（多源检索、localdict、diff）、
                     sync/（merge、pack、engine、auto、crypto、meta、transports/gist|peer、multidevice.test）
-docs/               ROADMAP / PLAN-2026-10 / PLAN-2026-11 / ANDROID / ARCHITECTURE / DATA-FORMAT / EXPORT-GUIDE /
-                    adr/（0001–0004）/ research/（13 份调研稿：2026-10 八份 + 2026-11 五份）/ screenshots/（65 张证据截图）
+docs/               INDEX（文档地图）/ ROADMAP / PRODUCT-LOGIC / ARCHITECTURE / HANDOVER / ANDROID / DATA-FORMAT / EXPORT-GUIDE /
+                    DECISION-* / PLAN-2026-11 / PLAN-QUIZ-SUPPLY-2026-11 / adr/（0001–0004）/
+                    research/（18 份调研稿：2026-10 八份 + 2026-11 九份 + 2026-12 一份）/ archive/（旧计划与旧截图）
 scripts/            check-encoding、build-pages、serve-pages、e2e-sync、e2e-study-settings、e2e-public-bank
 ```
 
@@ -77,10 +78,7 @@ npm ci
 ### 3.2 验证电池（每次改动后必须全绿再提交）
 
 ```powershell
-npm run typecheck
-npm run lint
-npm test                      # 455 / 66 文件
-npm run check:encoding        # 必须 0 条
+npm run verify                # typecheck + lint + 单测 + 编码检查，当前 463 / 67 文件
 npm run e2e:sync              # 需先起 dev server（localhost:3000），应 15/15
 npm run e2e:backup            # 完整备份往返、凭据剥离、篡改拒绝与旧 JSON 兼容，应 20/20
 npm run e2e:study-settings    # 复习参数、用户级题库、逐题贡献记录、共享备份与关于页，应 45/45
@@ -375,7 +373,7 @@ TTS、键盘、学习中心、题型 A 扩展、稳/猜确认、相似词避让�
 - **外部前置**：仓库账号、名称与公开范围须在创建前确认；OAuth 客户端标识尚未注册。
 - **M3 其余**：`.wvpack` 词库分享包 · 插件化数据源 · PWA / Tauri 可选 · 多语言 en/zh。
 
-### 5.3 校准小件（`docs/PLAN-2026-10.md` §9/§10 遗留，各约半天）
+### 5.3 校准小件（`docs/archive/PLAN-2026-10.md` §9/§10 遗留，各约半天）
 
 - 辞书体「行内标签 run-in」短字段排版；主题缩略卡 hover 真实组件微缩；主题校准清单（1px 线可见度、横线 pitch 与文字基线、剪裁线不可打印边、PNG 体积）。
 - Agent 工具成功率记忆（tools 降级探测，source+model 维度）；图片 token 预估上屏；Anthropic 直连浏览器头；设置「清除密钥」显式按钮；WebDAV 同步档（可选未选档，需先验证坚果云 CORS）；>5 万条导出升级 Web Worker 测量。
@@ -422,7 +420,7 @@ TTS、键盘、学习中心、题型 A 扩展、稳/猜确认、相似词避让�
 - **GitHub Sync E2E**：`scripts/e2e-github-sync.mjs`，10 项断言，覆盖本机授权入口、只读迁移确认、GitHub 来源切换、手工配置回退、用户令牌剥离、授权驱动推送与写回校验、自动创建门控及 390px；GitHub API 全部使用响应桩。
 - **公共题库 E2E**：`scripts/e2e-public-bank.mjs`，8 项断言，读取真实 Gist 并验证 `word2def`；浏览器直连失败时可用 `WV_PROXY` 显式传入代理。
 - **发布器测试**：`scripts/public-quiz-release.test.mjs`，10 项断言，覆盖稳定义项一致、Schema 同步、不可变分片、revision 撤回、损坏检测、确定性、回滚、自引用版本链与 CLI 路径穿越/覆盖拒绝。
-- **证据截图**：`docs/screenshots/` 65 张（编号对应各批次交付；最新：`60-63` 为今日计划 / Cloze 隐藏答案 / Cloze 反馈 / 拼写隐藏词头，`64-65` 为自由练习批次首页 / 移动端批次首页）；阶段三新增 `test-fixtures/study-settings/ai-quiz-*.png`。
+- **证据截图**：2026-10 至 2026-11 的 66 张旧版截图已移入 `docs/archive/screenshots/`，并从 git 跟踪移除，只保留本地副本；新批次截图放 `test-fixtures/`（已被 git 忽略）或本轮交付说明，不默认提交。
 - **研究稿**（`docs/research/`）：learning-science、distractors-confusable、word-quiz、themes、sync、dicts-ecdict、ai-providers、agent-multimodal（各稿末章有开放问题，实施前对照）。
 - **ADR**：`docs/adr/0001–0004`（App Router 客户端优先 / 确定性分页 / Schema 驱动动态字段 / 本地优先 IndexedDB）。
 
@@ -433,7 +431,7 @@ TTS、键盘、学习中心、题型 A 扩展、稳/猜确认、相似词避让�
 1. **体检**：`npm ci` → 跑 §3.2 五条验证（全绿 = 环境就绪）。
 2. **读文档**：AGENTS → 本文件 → ROADMAP（含拍板记录）→ 对应研究稿。
 3. **选批次**：阶段一至阶段四本地实现、发布工具、逐题贡献模型、GitHub 身份授权适配层、UI 回访与自动 Gist 安全适配已收口；下一步先用独立测试账号验证只读迁移和写回对账，再配置 GitHub App 与令牌交换服务并联通真实 OAuth，之后推进逐题上传。公共仓库、Actions、真实 App 和外部上传仍须授权。批次四统计档须等本机复习日志 ≥2000 条，真机触控与真实设备视觉仍需补做。
-4. **每个批次的工作流**：实现 → 单测/浏览器实测 → 验证电池 → 截图入 `docs/screenshots/` → 按实际发布版本更新 CHANGELOG 与 AGENTS → 中文 commit → push → 轮询部署 → 汇报。
+4. **每个批次的工作流**：实现 → 单测/浏览器实测 → 验证电池 → 截图放 `test-fixtures/` 或归档 → 按实际发布版本更新 CHANGELOG 与 AGENTS → 中文 commit → push → 轮询部署 → 汇报。
 5. **发布**：当前 2026-11-26 至 2026-11-27 的题库供给、本地发布工具、贡献数据模型与身份适配层尚未提交或部署；提交、推送、打 tag 与创建 Release 均须等待龙明确授权。Android 产物仍挂 0.1.0 版本线。
 
 ---

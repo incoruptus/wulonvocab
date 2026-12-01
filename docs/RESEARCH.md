@@ -1,5 +1,7 @@
 # 调研报告（摘要）
 
+> 历史摘要：内容停留在 2026-10，只用于追溯早期架构判断。当前文档地图见 [`INDEX.md`](./INDEX.md)，当前实现见 [`ARCHITECTURE.md`](./ARCHITECTURE.md) 与 [`PRODUCT-LOGIC.md`](./PRODUCT-LOGIC.md)。
+
 > 完整调研于 2026-10 在线进行，以下为影响架构决策的关键结论与来源。
 
 ## A. Geist 设计系统（vercel.com/geist）

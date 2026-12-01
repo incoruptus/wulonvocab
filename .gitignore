@@ -48,3 +48,6 @@ public/pdfjs/
 
 test-fixtures/
 
+
+# 历史截图仅保留本地，不进入仓库
+docs/archive/screenshots/

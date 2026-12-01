@@ -40,7 +40,7 @@
 | 方式 | 适合 | 说明 |
 | --- | --- | --- |
 | 同步包 | 偶尔换机 | 导出 `.wulonsync` 文件，另一台导入前先看合并预览，零配置 |
-| 自动同步 | 日常多端 | 借 GitHub Gist 作中转：配对码加密后再上传，中转站只见密文；打开应用 / 切回前台 / 每 30 分钟自动对账 |
+| 自动同步 | 日常多端 | 借 GitHub Gist 作中转：同步密钥加密后再上传，中转站只见密文；新设备登录 GitHub 即自动认领，手工配对码可作回退；打开应用 / 切回前台 / 每 30 分钟自动对账 |
 | 扫码直传 | 面对面对齐 | 一台出码、一台扫码，WebRTC 直连互换，不经过任何服务器（信令除外） |
 
 合并规则：一边改取改方；两边都改同一处按较新改动胜（可在合并预览里翻转）；删除留墓碑传播，不会被旧设备复活；学习进度取最近一次复习与每日较大值；明暗模式与强调色是设备本地偏好，不参与同步。
@@ -49,7 +49,7 @@
 - 对话式管理词库：查词、增改、批量整理；危险操作两段式确认；流式输出；会话按词库保存
 
 **数据**
-- JSON 备份导出 / 恢复；同步前自动留存安全快照；随时一键清空
+- 完整账户备份导出为 `.wvbackup` 压缩包，逐文件记录 SHA-256，覆盖主状态、复习日志、视图偏好、AI 数据、本地词典与同步墓碑；凭据与令牌始终排除。旧 JSON 备份继续兼容，恢复前先校验。同步前自动留存安全快照，也可随时一键清空。
 
 ## 快速开始
 
@@ -68,7 +68,9 @@ npm run typecheck    # tsc --noEmit
 npm run lint         # ESLint
 npm test             # Vitest 单测
 npm run check:encoding
+npm run verify       # 以上四项一次跑完
 npm run e2e:sync     # 双设备同步 E2E（需先起 dev server）
+npm run e2e:backup   # 完整账户备份与恢复 E2E
 npm run e2e:study-settings # 复习参数、题库与四子型计时 E2E
 ```
 
@@ -87,12 +89,14 @@ src/
   components/     UI 组件（app / book / export / import / learn / study / sync / ai / ui）
   lib/            纯领域层（types / sections / importer / store / study / export / sync / ai / lookup）
   lib/sync/       跨端同步：合并引擎、加密封装、传输（Gist / PeerJS / 文件）
+services/         GitHub 令牌交换与账号密钥派生的可选轻服务
+public-quiz/      公共题库 Schema、治理模板与发布输出
 skill/            AI Skill 唯一真源（改后跑 npm run sync:skill）
-docs/            规划、研究与架构决策记录
-scripts/         构建、字体/PDF 资源同步、E2E
+docs/             文档地图见 docs/INDEX.md；当前真源与历史归档分开
+scripts/         构建、字体/PDF 资源同步、E2E 与公共题发布工具
 ```
 
-工程约定（必读）：[`AGENTS.md`](./AGENTS.md)（含同步触发点清单、文案风格、控件规范与红线）。
+工程约定（必读）：[`AGENTS.md`](./AGENTS.md)（含同步触发点清单、文案风格、控件规范与红线）；文档地图见 [`docs/INDEX.md`](./docs/INDEX.md)。
 
 ## 技术栈与鸣谢
 

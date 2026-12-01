@@ -2,7 +2,7 @@
 
 面向 AI 代理与协作者的工程约定。修改代码前请先阅读本文件。
 
-> **接手项目先读**：`docs/HANDOVER.md`（当前状态快照、未完成清单、决策状态、环境体检与发布步骤）→ `docs/PRODUCT-LOGIC.md`（项目结构与逻辑总览）→ `docs/DECISIONS-PENDING.md`（已确认决策与外部前置）→ `docs/ROADMAP.md` → 需要动题型或题库时先读 `docs/research/word-quiz-definitions-2026-11.md`。
+> **接手项目先读**：[`docs/INDEX.md`](docs/INDEX.md)（文档地图与阅读顺序）→ `docs/HANDOVER.md`（当前状态快照、未完成清单、决策状态、环境体检与发布步骤）→ `docs/PRODUCT-LOGIC.md`（项目结构与逻辑总览）→ `docs/ARCHITECTURE.md`（当前代码分层与管线）→ `docs/DECISIONS-PENDING.md`（已确认决策与外部前置）→ `docs/ROADMAP.md` → 需要动题型或题库时先读 `docs/research/word-quiz-definitions-2026-11.md`。
 
 ## 项目定位
 
@@ -21,12 +21,16 @@
 | `npm run lint` | ESLint（零 error；warning 尽量清零） |
 | `npm test` | Vitest 单测（改核心库必跑） |
 | `npm run check:encoding` | 编码守卫：扫描源码字符串中的乱码残留（应为 0） |
+| `npm run verify` | 一次跑完 typecheck、lint、单测与编码检查（提交前默认执行） |
 | `npm run e2e:sync` | 双设备同步 E2E（无头双上下文；需本地 dev server，不进 CI） |
+| `npm run e2e:backup` | 完整账户备份与恢复 E2E（隔离浏览器上下文） |
 | `npm run e2e:study-settings` | 学习模式、复习参数分组、用户级题库、共享备份与关于页 E2E（需本地 dev server） |
 | `npm run e2e:quiz-coverage` | 设置题库入口、v2 公共覆盖、批量补题深链、失败隔离与 390px E2E（响应桩） |
 | `npm run e2e:ai-quiz` | AI 批量生成、候选预览编辑、预算用量、确认入库与 390px E2E（响应桩，不调用真实 AI） |
 | `npm run e2e:github-identity` | GitHub 身份入口、未配置禁用、资料水合、令牌剥离、显示名、断开、无效回调与 390px E2E（模拟传输） |
+| `npm run e2e:github-sync` | GitHub 自动 Gist、迁移认领、回退与 390px E2E（模拟传输） |
 | `npm run e2e:public-bank` | 真实公共 Gist 读取与 word2def 验收；需设置 `WV_PUBLIC_BANK_URL` 与本地 dev server |
+| `npm run token:exchange` | 本地启动 GitHub 令牌交换与账号密钥派生服务 |
 | `npm run quiz:release:build` | 将 v2 公共题打包为不可变分片、manifest 与 latest 指针；只写本地输出目录 |
 | `npm run quiz:release:verify` | 校验本地 release 的 SHA-256、索引、计数、义项身份与撤回 |
 | `npm run quiz:release:rollback` | 校验旧 release 后将 latest 指针回滚到该版本 |
@@ -105,6 +109,10 @@
   `setStudyConfig`、数据源 `add/remove` 与 `update`（仅开关类 patch）→ `requestSyncNow()`（成功/失败均有轻提示，
   未配置自动同步时静默）；数据源表单**文本编辑**用 `requestSyncSoon()`（30s 防抖，防逐键风暴）。
   `settings.updatedAt` 由同步域改动 bump 并参与冲突裁决（较新变更胜；平局按 deviceId 确定性裁决——不得绕过）。
+  **账号派生密钥优先（2026-12-01 上线）**：新设备或本机缺少配对码时，先经 GitHub 授权调用令牌交换服务 `/sync-key`，
+  按 GitHub 数字 ID 派生密钥并解密 Gist 中的 `wulonvocab-sync-key.json`；成功后再走正常拉取与合并。
+  手工配对码只作回退，账号密钥失败不得阻塞手工路径。同步主密钥只存 Vercel Secret 与仓库外凭据文件，
+  不得进入静态前端、同步包、备份或日志；链接持有者只能拿到密文与封装文件。
   **中转站发现（禁止退回旧逻辑）**：首同步**必须**先 `gistFind()` 在账号内按配对标识认领已有 Gist——
   描述格式 `WulonVocab 跨端同步 · <pairId>`（`pairIdOf(pairCode)`）；迁移期旧描述的中转站也要「拉取 + 解密验证」后认领；
   已连接的设备要收敛到「最新更新的本配对中转站」；「重新创建」经 `excludeGistIds` 跳过旧站。
@@ -155,7 +163,7 @@
 5. **验证**：`npm run typecheck && npm test`（以当前测试输出为准）→ `npm run dev` 打开 localhost:3000。
 6. **不要拷贝**：`node_modules/`、`.next/`、`out/`、`public/fonts/`、`public/pdfjs/`（首次 dev/build 自动生成）。
 7. 无仓库外的私密文件需要搬运（无 .env / keystore）。API Key、自定义 Authorization 与 GitHub 用户访问/刷新令牌已隔离到独立本机 IDB，不进主 store、同步与备份；加载旧数据时自动迁移并擦除旧副本。GitHub 身份公开资料会同步，换机后如需调用 GitHub API 仍须在本机重新授权。
-8. **到岗体检**：`git log --oneline -5` + `npm test`；安卓线从 `docs/PLAN-2026-10.md` §7（Capacitor 路线）与本文件约定继续。
+8. **到岗体检**：`git log --oneline -5` + `npm run verify`；安卓线从 `docs/archive/PLAN-2026-10.md` §7（Capacitor 路线）与本文件约定继续。
 9. **双机分工**：开发机 A（本机）专注**网页端**；安卓工程在**开发机 B**（有 JDK/SDK/Studio），以 Git 仓库为唯一交接面。
    安卓**实施定稿**见 `docs/ANDROID.md`（含五格 IA、顶栏双层、纵向预算、CI APK、自托管 OTA、keystore 流程）——B 机 Agent 拉库即按其执行。
 
@@ -180,7 +188,7 @@
   **大道至简 ≠ 短句堆砌**：句子要连贯、有条理、有人文逻辑，多个短促口号应合并成通顺叙述；
   **用户可见文案一律不用破折号（——）**，改用逗号、冒号或句号；**不写安全宣言**（「没有账号，也没有云端」这类
   口号式强调禁止出现，隐私与离线能力只在功能语义里自然呈现）；署名行统一「来自 Caddy Wulon · 乌龙罐」；
-  关于页承载作者（GitHub 头像 + 主页链接）与项目仓库链接；新文案以 `docs/PLAN-2026-10.md` §4 风格指南为准；
+  关于页承载作者（GitHub 头像 + 主页链接）与项目仓库链接；新文案以 `docs/archive/PLAN-2026-10.md` §4 风格指南为准；
 - **词条合并单一真源**：`importer.ts` 的 `mergeEntryBodies()` 是唯一合并语义（保留目标 id/词头/createdAt/srs，
   标签并集、星标取或、数组去重拼接、对象浅并、字符串换行相连）；导入去重（`mergeDuplicateEntries`）与
   批量合并（`store.mergeEntries`）必须共用，不得各写一套；批量合并删源必须记墓碑且经 `removeEntries` 同款写法；
@@ -266,7 +274,7 @@
   模拟传输验收不得写成真实 OAuth 已联通，显示名与身份资料不得模拟管理员权限；
   **保存视图同步**：命名 `SavedView` 是词库用户数据，已随书同步与备份；当前排序 / 筛选 / 分区选择 / 折叠态仍是设备本地状态，不跨端同步，但进入完整账户备份；
   **复习事件同步**：稳定 ID、撤销补偿与清空标记已同步，按 180 天 / 5,000 条确定性滚动保留；完整备份保留本机现有原始事件，不受同步滚动裁剪影响；
-  **完整账户备份**：设置页导出 `.wvbackup` 压缩包，manifest 逐文件记录字节数与 SHA-256；覆盖主 store、复习日志、临时视图偏好、AI 会话、题目纠错报告、AI 候选/任务/用量/预算、本地词典正文、同步墓碑与配对配置。凭据、GitHub 令牌、设备身份/游标、安全快照与可重建缓存排除；压缩包未加密，含同步配对码。恢复先验证全部文件与结构，再替换本机数据；设备身份保留，同步 base 重建。旧 `wulonvocab-backup` JSON 仍兼容；
+  **完整账户备份**：设置页导出 `.wvbackup` 压缩包，manifest 逐文件记录字节数与 SHA-256；覆盖主 store、复习日志、临时视图偏好、AI 会话、题目纠错报告、AI 候选/任务/用量/预算、本地词典正文、同步墓碑与配对配置。凭据、GitHub 令牌、设备身份/游标、安全快照与可重建缓存排除；压缩包未加密，含底层同步配对码。恢复先验证全部文件与结构，再替换本机数据；设备身份保留，同步 base 重建。旧 `wulonvocab-backup` JSON 仍兼容；
   **凭据本地化**：API Key 与自定义 HTTP 的 Authorization 等凭据已独立本机保管，不进入 `buildSyncPayload`、备份或公共题包；
   **拼写与 IME 硬规则**：隐藏词头题作答前不显示答案、不朗读，composition 期间禁止提交，输入框不触发全局评分热键；
   首次提交定终身，精确 Good、一字符之差 Hard、其他 Again，精确且已有回忆成功证据才可升 Easy；提交后输入禁用，只保留反馈与继续；
