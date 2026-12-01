@@ -4,22 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Cloud } from "lucide-react";
-import { BASE_PATH } from "@/lib/paths";
+import { isPrimaryRoute } from "@/lib/primaryRoutes";
 import { useAppStore } from "@/lib/store";
 import { cx } from "@/lib/utils";
 
-/** 只在这六个一级界面显示：首页、学习、词库、导入、AI Skill、我的 */
-const PRIMARY_PATHS = new Set(["/", "/learn", "/books", "/import", "/skill", "/settings"]);
 const SYNC_HINT = "建议登录 GitHub，享受舒适而丝滑的跨端同步体验！";
-
-function normalizePath(pathname: string | null): string {
-  let path = pathname || "/";
-  if (BASE_PATH && (path === BASE_PATH || path.startsWith(`${BASE_PATH}/`))) {
-    path = path.slice(BASE_PATH.length) || "/";
-  }
-  if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
-  return path || "/";
-}
 
 /**
  * 未登录 GitHub 时的同步引导条。
@@ -44,7 +33,7 @@ export function GitHubLoginBanner() {
   }, []);
 
   useEffect(() => {
-    if (!hydrated || identity || !PRIMARY_PATHS.has(normalizePath(pathname))) return;
+    if (!hydrated || identity || !isPrimaryRoute(pathname)) return;
     const measure = () => {
       const viewport = viewportRef.current;
       const track = trackRef.current;
@@ -59,7 +48,7 @@ export function GitHubLoginBanner() {
     return () => observer.disconnect();
   }, [pathname, identity, hydrated]);
 
-  if (!hydrated || identity || !PRIMARY_PATHS.has(normalizePath(pathname))) return null;
+  if (!hydrated || identity || !isPrimaryRoute(pathname)) return null;
 
   const marquee = overflow > 1 && !reduced;
 
