@@ -129,16 +129,17 @@ export function LearnHub() {
               <div className="t-h-16">今日有效提取</div>
               <p className="t-label-13 mt-1 text-gray-800">
                 {m.reviewedToday} / {m.goalTarget} 次
-                {m.reviewedToday >= m.goalTarget ? " · 今日目标完成" : " · 每次有反馈的练习都算"}
+                {m.reviewedToday >= m.goalTarget ? " · 今日目标完成" : " · 有反馈的练习都算"}
               </p>
               <p className="t-label-12 mt-1 text-gray-700">
                 本周 {m.weekDays}/7 天有学习
                 {settings.streakEnabled !== false && m.streakGraceUsed ? " · 本周已自动宽恕一个漏学日" : ""}
+                <span className="text-gray-700"> · </span>
+                <Link href={`/settings/study`} className="text-blue-900 hover:underline">
+                  调整目标
+                </Link>
               </p>
             </div>
-            <Link href={`/settings/study`} className="t-label-12 shrink-0 text-blue-900 hover:underline">
-              调整目标
-            </Link>
           </Card>
         ) : null}
 
@@ -193,11 +194,11 @@ export function LearnHub() {
 
         {/* 负载总览 */}
         {m ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <MiniStat label="待复习" value={m.due} tone={m.due > 0 ? "amber" : "gray"} />
-            <MiniStat label="逾期" value={m.overdue} tone={m.overdue > 0 ? "red" : "gray"} />
-            <MiniStat label="剩余新词" value={m.newRemainingTotal} tone="blue" />
-            <MiniStat label="稳固（当前）" value={m.mastered} tone="green" />
+          <div className="grid grid-cols-2 overflow-hidden rounded-xl bg-background-200 shadow-geist-border sm:grid-cols-4">
+            <MiniStat index={0} label="待复习" value={m.due} tone={m.due > 0 ? "amber" : "gray"} />
+            <MiniStat index={1} label="逾期" value={m.overdue} tone={m.overdue > 0 ? "red" : "gray"} />
+            <MiniStat index={2} label="剩余新词" value={m.newRemainingTotal} tone="blue" />
+            <MiniStat index={3} label="稳固（当前）" value={m.mastered} tone="green" last />
           </div>
         ) : null}
 
@@ -373,7 +374,19 @@ function GoalRing({ value, target }: { value: number; target: number }) {
   );
 }
 
-function MiniStat({ label, value, tone }: { label: string; value: number; tone: "amber" | "blue" | "green" | "red" | "gray" }) {
+function MiniStat({
+  label,
+  value,
+  tone,
+  index = 0,
+  last,
+}: {
+  label: string;
+  value: number;
+  tone: "amber" | "blue" | "green" | "red" | "gray";
+  index?: number;
+  last?: boolean;
+}) {
   const toneClass =
     tone === "amber"
       ? "text-amber-900"
@@ -385,9 +398,17 @@ function MiniStat({ label, value, tone }: { label: string; value: number; tone: 
             ? "text-red-900"
             : "text-gray-1000";
   return (
-    <Card className="p-3.5">
-      <div className={cx("t-h-24 tabular-nums", toneClass)}>{value}</div>
+    <div
+      className={cx(
+        "px-4 py-3",
+        !last && "border-gray-300",
+        index % 2 === 0 && "border-r",
+        index < 2 && "max-sm:border-b",
+        index < 3 && "sm:border-r",
+      )}
+    >
+      <div className={cx("t-h-20 tabular-nums sm:t-h-24", toneClass)}>{value}</div>
       <div className="t-label-12 mt-0.5 text-gray-800">{label}</div>
-    </Card>
+    </div>
   );
 }

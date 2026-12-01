@@ -14,7 +14,7 @@ const TABS = [
   { label: "学习", icon: Brain, href: "/learn", match: ["/learn", "/study"] },
   { label: "词库", icon: BookOpen, href: "/books", match: ["/books", "/book"] },
   { label: "导入", icon: Upload, href: "/import", match: ["/import"] },
-  { label: "Skill", icon: Sparkles, href: "/skill", match: ["/skill"] },
+  { label: "AI Skill", icon: Sparkles, href: "/skill", match: ["/skill"] },
   { label: "设置", icon: Settings, href: "/settings", match: ["/settings"] },
 ] as const;
 

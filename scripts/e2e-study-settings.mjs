@@ -419,10 +419,11 @@ const main = async () => {
     }), legacyBookId);
     record("旧词库个人题在水合时迁移且保留 ID", legacyMigrated);
 
-    await page.goto(`${BASE}/settings/about`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE}/settings/about`, { waitUntil: "networkidle" });
     const details = page.locator("details[name='wulonvocab-principles']");
     await details.first().waitFor();
     record("关于页呈现四组原理手风琴", await details.count() === 4);
+    await details.nth(1).locator("summary").scrollIntoViewIfNeeded();
     await details.nth(1).locator("summary").click();
     record("手风琴可展开且互斥", await details.nth(1).evaluate((node) => node.open)
       && !(await details.nth(0).evaluate((node) => node.open))

@@ -137,8 +137,8 @@ export function DropdownMenuLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function DropdownMenuSeparator() {
-  return <DropdownMenuPrimitive.Separator className="mx-1 my-1 h-px bg-gray-300" />;
+export function DropdownMenuSeparator({ className }: { className?: string }) {
+  return <DropdownMenuPrimitive.Separator className={cx("mx-1 my-1 h-px bg-gray-300", className)} />;
 }
 
 /* ---------------- Popover ---------------- */

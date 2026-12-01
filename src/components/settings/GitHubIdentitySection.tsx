@@ -130,28 +130,24 @@ export function GitHubIdentitySection() {
   return (
     <SettingsShell title="GitHub 身份" desc="连接后可用于贡献署名，并授权应用自动创建或认领同步 Gist。显示名可以修改，GitHub 数字 ID 与登录名只能来自验证后的账号。">
       <Card className="space-y-4">
-        <div className="flex flex-col items-center gap-3 py-2 text-center" data-testid="github-profile">
-          {identity ? (
+        {identity ? (
+          <div className="flex flex-col items-center gap-3 py-2 text-center" data-testid="github-profile">
             <span
               role="img"
               aria-label={`${identity.displayName} 的 GitHub 头像`}
               className="size-16 rounded-full bg-gray-200 bg-cover bg-center"
               style={{ backgroundImage: `url("${githubAvatarUrl(identity)}")` }}
             />
-          ) : (
-            <span className="grid size-16 place-items-center rounded-full bg-gray-100 text-gray-1000"><GitFork className="size-7" /></span>
-          )}
-          <div className="min-w-0">
-            <h2 className="t-h-20">{identity?.displayName ?? "连接 GitHub"}</h2>
-            <p className="t-label-13 mt-1 text-gray-700">{identity ? `@${identity.login} · GitHub ID ${identity.githubId}` : "连接 GitHub 后，这里会显示你的公开资料"}</p>
-          </div>
-          {identity ? (
-            <Badge variant={localAuth ? tokenExpired ? "amber" : "green" : "blue"}>
-              {localAuth ? tokenExpired ? "本机授权已过期" : "GitHub 已连接" : "身份资料已同步"}
+            <div className="min-w-0">
+              <h2 className="t-h-20">{identity.displayName}</h2>
+              <p className="t-label-13 mt-1 text-gray-700">{`@${identity.login} · GitHub ID ${identity.githubId}`}</p>
+            </div>
+            <Badge variant={!localAuth ? "gray" : tokenExpired ? "amber" : "green"}>
+              {!localAuth ? "资料已同步 · 本机未授权" : tokenExpired ? "本机授权已过期" : "本机已授权"}
             </Badge>
-          ) : <Badge>未连接</Badge>}
-          <p className="t-label-12 max-w-[52ch] text-gray-700">显示名用于贡献署名；GitHub 登录不授予本地管理员权限。</p>
-        </div>
+            <p className="t-label-12 max-w-[52ch] text-gray-700">显示名用于贡献署名；GitHub 登录不授予本地管理员权限。</p>
+          </div>
+        ) : null}
 
         {error ? <p role="alert" className="rounded-lg bg-red-700/10 p-3 text-sm text-red-900">{error}</p> : null}
 
@@ -166,11 +162,13 @@ export function GitHubIdentitySection() {
                 }}>保存显示名</Button>
               </div>
             </Field>
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-gray-700">
-              {localAuth && !tokenExpired ? <Badge variant="blue">本机已授权</Badge> : null}
-              {tokenExpired ? <Badge variant="amber">本机授权已过期</Badge> : null}
-              {!localAuth ? <span>资料已同步，但本机尚未保存 GitHub 授权。</span> : null}
-            </div>
+            <p className="t-label-12 text-gray-700">
+              {localAuth
+                ? tokenExpired
+                  ? "本机授权已过期，下次同步前会自动刷新；刷新失败时请重新连接 GitHub。"
+                  : "这台设备已保存授权，同步时会用它读取或写入 Gist；令牌不会随同步传播。"
+                : "这里只同步了 GitHub 公开资料；要在本机自动同步，需要在这台设备连接一次 GitHub。"}
+            </p>
             <div className="flex flex-wrap gap-2">
               {configured ? <Button variant="secondary" disabled={busy} onClick={() => void startConnection()}>{busy ? "连接中…" : "重新连接 GitHub"}</Button> : null}
               <Button variant="error" disabled={busy} onClick={() => void disconnect()}><LogOut className="size-3.5" /> 断开连接</Button>
@@ -178,15 +176,16 @@ export function GitHubIdentitySection() {
           </div>
         ) : (
           <EmptyState
-            title="尚未连接 GitHub"
+            icon={<GitFork className="size-4" />}
+            title="连接 GitHub"
             desc={configured === false ? "GitHub 授权与令牌交换服务尚未配置。当前仍可下载贡献包，应用不会伪装成已连接。" : "连接后只同步公开身份资料；访问令牌与刷新令牌仅保存在这台设备。"}
+            action={
+              <Button disabled={busy || configured === null || configured === false} onClick={() => void startConnection()}>
+                <GitFork className="size-4" /> {busy ? "连接中…" : "连接 GitHub"}
+              </Button>
+            }
           />
         )}
-
-        {configured !== false && !identity ? (
-          <Button disabled={busy || configured === null} onClick={() => void startConnection()}><GitFork className="size-4" /> {busy ? "连接中…" : "连接 GitHub"}</Button>
-        ) : null}
-        {configured === false && !identity ? <Button disabled>连接 GitHub</Button> : null}
       </Card>
 
       <Card className="space-y-2">

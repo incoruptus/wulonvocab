@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
-  ArrowRight, Archive, BookOpen, Brain, Download, FileDown, FileJson, Layers, MoreHorizontal, Pause, Pencil, Plus, RotateCcw, Sparkles, Trash2, Upload, WandSparkles,
+  ArrowRight, ArrowUpRight, Archive, BookOpen, Brain, FileDown, FileJson, Layers, MoreHorizontal, Pause, Plus, RotateCcw, Sparkles, Trash2, Upload, WandSparkles,
 } from "lucide-react";
 import type { Wordbook } from "@/lib/types";
 import { SCHEMA_PRESETS } from "@/lib/presets";
@@ -16,7 +16,7 @@ import { TopNav } from "@/components/app/TopNav";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
-import { Card, EmptyState } from "@/components/ui/misc";
+import { Badge, Card, EmptyState } from "@/components/ui/misc";
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/overlay";
 import { cx, downloadText, slugify, timeAgo } from "@/lib/utils";
 
@@ -87,10 +87,10 @@ export default function BooksPage() {
         </section>
 
 {/* 统计 */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <StatCard label="词库" value={books.length} icon={<BookOpen className="size-4" />} />
-          <StatCard label="收录词条" value={stats.entries} icon={<Layers className="size-4" />} />
-          <StatCard label="自定义字段" value={stats.fields} icon={<Pencil className="size-4" />} />
+        <section className="grid grid-cols-3 rounded-xl bg-background-200 shadow-geist-border">
+          <StatCard label="词库" value={books.length} />
+          <StatCard label="收录词条" value={stats.entries} />
+          <StatCard label="自定义字段" value={stats.fields} last />
         </section>
 
         {/* 词库列表 */}
@@ -306,15 +306,12 @@ export default function BooksPage() {
   );
 }
 
-function StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+function StatCard({ label, value, last }: { label: string; value: number; last?: boolean }) {
   return (
-    <Card className="flex items-center gap-3">
-      <span className="grid size-9 place-items-center rounded-lg bg-gray-100 text-gray-900">{icon}</span>
-      <div>
-        <div className="t-h-24 tabular-nums">{value}</div>
-        <div className="t-label-12 text-gray-800">{label}</div>
-      </div>
-    </Card>
+    <div className={cx("flex flex-col px-4 py-3 sm:px-5 sm:py-4", !last && "border-r border-gray-300")}>
+      <div className="t-h-20 tabular-nums sm:t-h-24">{value}</div>
+      <div className="t-label-12 mt-0.5 text-gray-800">{label}</div>
+    </div>
   );
 }
 
@@ -418,26 +415,26 @@ function BookCard({
       {book.description ? (
         <p className="t-label-13 mt-3 line-clamp-2 text-gray-800">{book.description}</p>
       ) : null}
-      <div className="mt-3 flex flex-wrap gap-1">
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
         {state === "paused" ? (
-          <span className="rounded bg-gray-200 px-1.5 py-0.5 text-[11px] font-medium text-gray-900">
+          <Badge variant="gray" size="sm">
             暂停{ due > 0 ? ` · 到期 ${due}` : "" }
-          </span>
+          </Badge>
         ) : state === "archived" ? (
-          <span className="rounded bg-gray-200 px-1.5 py-0.5 text-[11px] font-medium text-gray-900">已归档</span>
+          <Badge variant="gray" size="sm">已归档</Badge>
         ) : null}
         {due > 0 ? (
-          <span className="rounded bg-amber-700/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">
+          <Badge variant="amber" size="sm">
             待复习 {due}
-          </span>
+          </Badge>
         ) : null}
         {book.tags.slice(0, 4).map((t) => (
-          <span key={t} className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-900">
+          <Badge key={t} variant="gray" size="sm">
             {t}
-          </span>
+          </Badge>
         ))}
-        <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-gray-700 opacity-0 transition-opacity group-hover:opacity-100 max-sm:opacity-100">
-          <Download className="size-3" /> 点击打开
+        <span className="ml-auto inline-flex items-center gap-0.5 text-[11px] text-gray-700 opacity-0 transition-opacity group-hover:opacity-100 max-sm:opacity-100">
+          <ArrowUpRight className="size-3" /> 点击打开
         </span>
       </div>
     </Card>

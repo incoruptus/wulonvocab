@@ -1642,11 +1642,11 @@ function HomeView({
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <StatBox label="今日待复习" value={overview.due} accent="amber" />
-          <StatBox label="今日剩余新词" value={overview.newRemaining} accent="blue" />
-          <StatBox label="学习中" value={overview.learning} accent="gray" />
-          <StatBox label="稳固（当前）" value={overview.mastered} accent="green" />
+        <div className="mt-5 grid grid-cols-2 overflow-hidden rounded-xl bg-background-100 shadow-geist-border sm:grid-cols-4">
+          <StatBox index={0} label="今日待复习" value={overview.due} accent="amber" />
+          <StatBox index={1} label="今日剩余新词" value={overview.newRemaining} accent="blue" />
+          <StatBox index={2} label="学习中" value={overview.learning} accent="gray" />
+          <StatBox index={3} label="稳固（当前）" value={overview.mastered} accent="green" last />
         </div>
 
         {plan ? (
@@ -1774,7 +1774,19 @@ function HomeView({
   );
 }
 
-function StatBox({ label, value, accent }: { label: string; value: number; accent: "amber" | "blue" | "green" | "gray" }) {
+function StatBox({
+  label,
+  value,
+  accent,
+  index = 0,
+  last,
+}: {
+  label: string;
+  value: number;
+  accent: "amber" | "blue" | "green" | "gray";
+  index?: number;
+  last?: boolean;
+}) {
   const tone =
     accent === "amber"
       ? "text-amber-900"
@@ -1784,10 +1796,18 @@ function StatBox({ label, value, accent }: { label: string; value: number; accen
           ? "text-green-900"
           : "text-gray-1000";
   return (
-    <Card className="p-3.5">
-      <div className={cx("t-h-24 tabular-nums", tone)}>{value}</div>
+    <div
+      className={cx(
+        "px-4 py-3",
+        !last && "border-gray-300",
+        index % 2 === 0 && "border-r",
+        index < 2 && "max-sm:border-b",
+        index < 3 && "sm:border-r",
+      )}
+    >
+      <div className={cx("t-h-20 tabular-nums sm:t-h-24", tone)}>{value}</div>
       <div className="t-label-12 mt-0.5 text-gray-800">{label}</div>
-    </Card>
+    </div>
   );
 }
 

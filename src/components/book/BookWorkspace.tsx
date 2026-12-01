@@ -320,6 +320,39 @@ export function BookWorkspace() {
                 <DropdownMenuItem onSelect={() => setAgentOpen(true)}>
                   <Sparkles className="size-3.5" /> AI 词库管家
                 </DropdownMenuItem>
+                {/* 窄屏把「词库操作」并进同一个菜单，避免两个省略号 */}
+                <DropdownMenuSeparator className="sm:hidden" />
+                <DropdownMenuItem
+                  className="sm:hidden"
+                  onSelect={() => {
+                    setRenameValue(book.name);
+                    setRenameOpen(true);
+                  }}
+                >
+                  <Pencil className="size-3.5" /> 重命名 / 编辑信息
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="sm:hidden"
+                  onSelect={() => {
+                    useAppStore.getState().duplicateBook(book.id);
+                    toast.success("已复制成一册新的");
+                  }}
+                >
+                  <Layers className="size-3.5" /> 复制词库
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="sm:hidden"
+                  onSelect={() => {
+                    downloadText(`${slugify(book.name)}.json`, serializeBookDoc(book));
+                    toast.success("已导出 JSON", { description: "包含字段表与全部词条，可再次导入" });
+                  }}
+                >
+                  <Download className="size-3.5" /> 导出 JSON（含字段表）
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="sm:hidden" />
+                <DropdownMenuItem className="sm:hidden" danger onSelect={() => setDeleteOpen(true)}>
+                  <Trash2 className="size-3.5" /> 删除词库
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             <Link href={`/book/export?id=${book.id}`}>
@@ -367,7 +400,7 @@ export function BookWorkspace() {
           </IconButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <IconButton label="词库操作">
+              <IconButton label="词库操作" className="hidden sm:inline-flex">
                 <MoreHorizontal className="size-4" />
               </IconButton>
             </DropdownMenuTrigger>
