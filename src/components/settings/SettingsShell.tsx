@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { TopNav } from "@/components/app/TopNav";
 
-/** 设置二级页外壳：顶栏 + 返回「设置」+ 标题说明 */
+/** 二级页外壳：顶栏 + 返回「我的」+ 标题说明 */
 export function SettingsShell({ title, desc, children, wide = false }: { title: string; desc?: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -13,7 +13,7 @@ export function SettingsShell({ title, desc, children, wide = false }: { title: 
             href="/settings"
             className="t-label-12 inline-flex items-center gap-1 text-gray-800 transition-colors hover:text-gray-1000"
           >
-            <ChevronLeft className="size-3.5" /> 设置
+            <ChevronLeft className="size-3.5" /> 我的
           </Link>
           <h1 className="t-h-24 mt-2">{title}</h1>
           {desc ? <p className="t-label-13 mt-1 max-w-[64ch] text-gray-800">{desc}</p> : null}

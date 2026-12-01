@@ -7,10 +7,10 @@ export default function QuizSettingsPage() {
     <SettingsShell
       wide
       title="题库"
-      desc="先查看当前词库缺哪些公共选择题，再按需用个人题或 AI 候选补齐。公共读取失败不会当成缺题。"
+      desc="题库跟着账号走。取题时个人题优先，缺失时回落到官方公共题库；这里查看词库缺题、按需补题，并管理可选的个人题库。"
     >
       <Suspense fallback={<p className="t-label-13 text-gray-800">正在载入题库…</p>}>
-        <QuizWorkspace />
+        <QuizWorkspace showIntro={false} />
       </Suspense>
     </SettingsShell>
   );

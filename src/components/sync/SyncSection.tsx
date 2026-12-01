@@ -162,25 +162,35 @@ export function SyncSection() {
   const selfPack = pending && meta && pending.payload.deviceId === meta.device.id;
 
   return (
-    <Card className="space-y-4">
+    <div className="space-y-6">
+      <section className="space-y-2">
+        <div>
+          <h2 className="t-h-16">自动同步</h2>
+          <p className="t-label-13 mt-1 text-gray-800">登录 GitHub 后自动创建或认领加密 Gist；不登录也可以手工填写配对码与 Token。</p>
+        </div>
+        <GistSyncBlock />
+      </section>
 
-      {/* 自动同步（Gist 档 · 主入口） */}
-      <GistSyncBlock />
+      <section className="space-y-2">
+        <h2 className="t-h-16">其他传输方式</h2>
+        <Card className="flex flex-wrap items-center gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-900"><QrCode className="size-4" /></span>
+          <div className="min-w-0 flex-1">
+            <div className="t-label-14 font-medium text-gray-1000">扫码直传</div>
+            <div className="t-label-12 text-gray-700">免 GitHub、面对面；一台出码、一台扫码，直连互换并合并。</div>
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => setPeerOpen(true)} disabled={!meta}>打开</Button>
+        </Card>
 
-      {/* 扫码直传（PeerJS · 面对面零服务器） */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" size="sm" onClick={() => setPeerOpen(true)} disabled={!meta}>
-          <QrCode className="size-3.5" /> 扫码直传（免 GitHub · 面对面）
-        </Button>
-        <span className="t-label-12 text-gray-700">一台出码、一台扫码，直连互换并合并。</span>
-      </div>
-
-      {/* 同步包（零配置 · 偶尔换机） */}
-      <div className="space-y-2 border-t border-gray-300 pt-3.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="t-label-13 font-medium text-gray-900">同步包</span>
-          <span className="t-label-12 text-gray-700">零配置的离线搬运：导出 → 传输 → 在另一台导入合并。</span>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+        <Card className="space-y-3">
+          <div className="flex items-center gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-900"><Download className="size-4" /></span>
+            <div className="min-w-0 flex-1">
+              <div className="t-label-14 font-medium text-gray-1000">同步包</div>
+              <div className="t-label-12 text-gray-700">零配置的离线搬运：导出 → 传输 → 在另一台导入合并。</div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => void doExport()} disabled={!meta}>
               <Download className="size-3.5" /> 导出
             </Button>
@@ -202,23 +212,25 @@ export function SyncSection() {
               }}
             />
           </div>
-        </div>
-      </div>
+        </Card>
+      </section>
 
-      {/* 这台设备（信息行置底） */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-gray-300 pt-3.5">
-        <span className="t-label-12 shrink-0 text-gray-700">这台设备</span>
-        <Input
-          value={nameDraft}
-          onChange={(e) => setNameDraft(e.target.value)}
-          placeholder="给设备起个名字"
-          className="h-8 w-44"
-        />
-        <Button variant="secondary" size="sm" onClick={() => void saveName()} disabled={!meta}>
-          保存
-        </Button>
-        <span className="t-label-12 text-gray-700">设备码 {meta ? meta.device.id.slice(0, 8) : "…"}</span>
-      </div>
+      <section className="space-y-2">
+        <h2 className="t-h-16">这台设备</h2>
+        <Card className="flex flex-wrap items-center gap-2">
+          <span className="t-label-12 shrink-0 text-gray-700">设备名</span>
+          <Input
+            value={nameDraft}
+            onChange={(e) => setNameDraft(e.target.value)}
+            placeholder="给设备起个名字"
+            className="h-8 w-44"
+          />
+          <Button variant="secondary" size="sm" onClick={() => void saveName()} disabled={!meta}>
+            保存
+          </Button>
+          <span className="t-label-12 text-gray-700">设备码 {meta ? meta.device.id.slice(0, 8) : "…"}</span>
+        </Card>
+      </section>
 
       <PeerSyncDialog
         open={peerOpen}
@@ -297,7 +309,7 @@ export function SyncSection() {
           </Button>
         </DialogFooter>
       </Dialog>
-    </Card>
+    </div>
   );
 }
 

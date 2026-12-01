@@ -26,7 +26,7 @@ function SettingsCard({ title, desc, children }: { title: string; desc: string; 
   return (
     <Card className="space-y-4">
       <CardTitle desc={desc}>{title}</CardTitle>
-      <div className="border-t border-gray-300 pt-4">{children}</div>
+      <div className="space-y-4 border-t border-gray-300 pt-4">{children}</div>
     </Card>
   );
 }
@@ -50,7 +50,7 @@ export function BookStudySettings({ book }: { book: Wordbook }) {
       </div>
 
       <SettingsCard title="学习模式" desc="三种大题独立选择，或用「混搭」按比例安排。新词三步引入流程始终保留。">
-        <QuizModeControl cfg={cfg} disabled={pending} onChange={patch} />
+        <QuizModeControl cfg={cfg} disabled={pending} onChange={patch} hideLabel />
       </SettingsCard>
 
       <SettingsCard title="每日计划" desc="先安排复习，再按当天名额引入新词；未安排的词会顺延，不会删除。">
@@ -180,24 +180,27 @@ export function BookStudySettings({ book }: { book: Wordbook }) {
             grow
           />
         </Field>
-        <div className="divide-y divide-gray-300">
-          {CHOICE_TYPES.map(({ k, label, hint }) => (
-            <SwitchRow
-              key={k}
-              label={label}
-              hint={hint}
-              checked={cfg.choiceTypes.includes(k)}
-              loading={pending}
-              disabled={pending || (cfg.choiceTypes.length === 1 && cfg.choiceTypes.includes(k))}
-              onCheckedChange={(v) => patch({ choiceTypes: v ? [...cfg.choiceTypes, k] : cfg.choiceTypes.filter((x) => x !== k) })}
-            />
-          ))}
+        <div className="space-y-2">
+          <div className="t-label-13 font-medium text-gray-900">启用子型</div>
+          <div className="divide-y divide-gray-300/70 rounded-lg bg-background-200 px-3">
+            {CHOICE_TYPES.map(({ k, label, hint }) => (
+              <SwitchRow
+                key={k}
+                label={label}
+                hint={hint}
+                checked={cfg.choiceTypes.includes(k)}
+                loading={pending}
+                disabled={pending || (cfg.choiceTypes.length === 1 && cfg.choiceTypes.includes(k))}
+                onCheckedChange={(v) => patch({ choiceTypes: v ? [...cfg.choiceTypes, k] : cfg.choiceTypes.filter((x) => x !== k) })}
+              />
+            ))}
+          </div>
         </div>
-        <div className="space-y-3">
+        <div className="space-y-3 rounded-lg bg-background-200 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="t-label-13 font-medium text-gray-900">各子型作答时间</div>
-              <p className="t-label-12 mt-0.5 text-gray-700">分别调整难度；页面隐藏或打开弹层时暂停。</p>
+              <p className="t-label-12 mt-1 text-gray-700">分别调整难度；页面隐藏或打开弹层时暂停。</p>
             </div>
             <Button
               size="sm"
@@ -223,22 +226,24 @@ export function BookStudySettings({ book }: { book: Wordbook }) {
             ))}
           </div>
         </div>
-        <SwitchRow
-          label="答对后询问「稳 / 猜」"
-          hint="选中「猜」记「模糊」，比一律记「记得」更贴近真实记忆"
-          checked={cfg.choiceConfidence}
-          loading={pending}
-          disabled={pending}
-          onCheckedChange={(v) => patch({ choiceConfidence: v })}
-        />
-        <SwitchRow
-          label="允许使用 AI 候选题"
-          hint="默认关闭。正常学习只读取本机已生成且通过校验的 AI 题，不实时请求"
-          checked={cfg.aiWordQuiz === true}
-          loading={pending}
-          disabled={pending}
-          onCheckedChange={(v) => patch({ aiWordQuiz: v })}
-        />
+        <div className="divide-y divide-gray-300/70 rounded-lg bg-background-200 px-3">
+          <SwitchRow
+            label="答对后询问「稳 / 猜」"
+            hint="选中「猜」记「模糊」，比一律记「记得」更贴近真实记忆"
+            checked={cfg.choiceConfidence}
+            loading={pending}
+            disabled={pending}
+            onCheckedChange={(v) => patch({ choiceConfidence: v })}
+          />
+          <SwitchRow
+            label="允许使用 AI 候选题"
+            hint="默认关闭。正常学习只读取本机已生成且通过校验的 AI 题，不实时请求"
+            checked={cfg.aiWordQuiz === true}
+            loading={pending}
+            disabled={pending}
+            onCheckedChange={(v) => patch({ aiWordQuiz: v })}
+          />
+        </div>
         <Link href={`/settings/quiz?book=${encodeURIComponent(book.id)}&panel=generate`} className="t-label-13 inline-block text-blue-900 hover:underline">前往题库页批量生成、预览或保存 AI 候选</Link>
       </SettingsCard>
 

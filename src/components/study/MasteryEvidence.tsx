@@ -65,8 +65,10 @@ function DimensionCell({ label, hint, evidence }: { label: string; hint: string;
     <div className="min-w-0 rounded-lg bg-background-200 p-2.5" data-mastery-dimension={label}>
       <div className="t-label-13 font-medium text-gray-1000">{label}</div>
       <div className="t-label-12 mt-0.5 truncate text-gray-700" title={hint}>{hint}</div>
-      <div className={cx("t-label-13 mt-2 tabular-nums", toneOf(evidence))}>
-        {evidence.attempts > 0 ? `${evidence.successes} / ${evidence.attempts} 次成功` : "未验证"}
+      <div className="mt-2">
+        <span className={cx("inline-flex rounded px-1.5 py-0.5 t-label-12 tabular-nums", toneOf(evidence))}>
+          {evidence.attempts > 0 ? `${evidence.successes} / ${evidence.attempts} 次成功` : "未验证"}
+        </span>
       </div>
       {evidence.lastRating ? <div className="t-label-12 mt-0.5 text-gray-700">最近：{RATING_LABEL[evidence.lastRating]}</div> : null}
     </div>

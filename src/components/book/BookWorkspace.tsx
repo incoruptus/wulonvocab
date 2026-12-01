@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   Brain,
-  ChevronLeft, Download, FileDown, Layers, MoreHorizontal, PanelRight, Pencil, Plus, Search, Sparkles, Trash2, Upload, Wand2,
+  ChevronLeft, FileDown, MoreHorizontal, PanelRight, Plus, Search, Sparkles, Upload, Wand2,
 } from "lucide-react";
 import type { Entry, Wordbook } from "@/lib/types";
 import { serializeBookDoc } from "@/lib/serializers";
@@ -15,7 +15,8 @@ import { AgentPanel } from "@/components/ai/AgentPanel";
 import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Badge, EmptyState, SegmentedControl } from "@/components/ui/misc";
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/overlay";
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DropdownMenuItem } from "@/components/ui/overlay";
+import { BookActionsMenu } from "@/components/book/BookActionsMenu";
 import { EntryList } from "@/components/book/EntryList";
 import { EntryEditor } from "@/components/book/EntryEditor";
 import { EntryPreviewCard } from "@/components/book/EntryPreview";
@@ -45,8 +46,6 @@ export function BookWorkspace() {
   const [lookupSession, setLookupSession] = useState(0);
   const [agentOpen, setAgentOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [renameOpen, setRenameOpen] = useState(false);
-  const [renameValue, setRenameValue] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [showPreview, setShowPreview] = useState(true);
   /** 窄屏主从视图：词条列表 / 编辑器 */
@@ -301,60 +300,34 @@ export function BookWorkspace() {
                 <Sparkles className="size-4" />
               </IconButton>
             </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+            <BookActionsMenu
+              book={book}
+              onOpen={() => router.push("/books")}
+              onStudy={() => router.push(`/study?id=${book.id}`)}
+              onExportStudio={() => router.push(`/book/export?id=${book.id}`)}
+              onRequestDelete={() => setDeleteOpen(true)}
+              extraItems={
+                <>
+                  <DropdownMenuItem onSelect={() => openAddLookup()}>
+                    <Plus className="size-3.5" /> 添加并匹配
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setImportOpen(true)}>
+                    <Upload className="size-3.5" /> 导入到当前词库
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => openLookup()}>
+                    <Search className="size-3.5" /> 补全当前词条
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setAgentOpen(true)}>
+                    <Sparkles className="size-3.5" /> AI 词库管家
+                  </DropdownMenuItem>
+                </>
+              }
+              trigger={
                 <IconButton label="更多操作" className="sm:hidden">
                   <MoreHorizontal className="size-4" />
                 </IconButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => openAddLookup()}>
-                  <Plus className="size-3.5" /> 添加并匹配
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setImportOpen(true)}>
-                  <Upload className="size-3.5" /> 导入到当前词库
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => openLookup()}>
-                  <Search className="size-3.5" /> 补全当前词条
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setAgentOpen(true)}>
-                  <Sparkles className="size-3.5" /> AI 词库管家
-                </DropdownMenuItem>
-                {/* 窄屏把「词库操作」并进同一个菜单，避免两个省略号 */}
-                <DropdownMenuSeparator className="sm:hidden" />
-                <DropdownMenuItem
-                  className="sm:hidden"
-                  onSelect={() => {
-                    setRenameValue(book.name);
-                    setRenameOpen(true);
-                  }}
-                >
-                  <Pencil className="size-3.5" /> 重命名 / 编辑信息
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="sm:hidden"
-                  onSelect={() => {
-                    useAppStore.getState().duplicateBook(book.id);
-                    toast.success("已复制成一册新的");
-                  }}
-                >
-                  <Layers className="size-3.5" /> 复制词库
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="sm:hidden"
-                  onSelect={() => {
-                    downloadText(`${slugify(book.name)}.json`, serializeBookDoc(book));
-                    toast.success("已导出 JSON", { description: "包含字段表与全部词条，可再次导入" });
-                  }}
-                >
-                  <Download className="size-3.5" /> 导出 JSON（含字段表）
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="sm:hidden" />
-                <DropdownMenuItem className="sm:hidden" danger onSelect={() => setDeleteOpen(true)}>
-                  <Trash2 className="size-3.5" /> 删除词库
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              }
+            />
             <Link href={`/book/export?id=${book.id}`}>
               <Button size="sm" variant="secondary">
                 <FileDown className="size-3.5" />
@@ -398,43 +371,18 @@ export function BookWorkspace() {
           >
             <PanelRight className="size-4" />
           </IconButton>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+          <BookActionsMenu
+            book={book}
+            onOpen={() => router.push("/books")}
+            onStudy={() => router.push(`/study?id=${book.id}`)}
+            onExportStudio={() => router.push(`/book/export?id=${book.id}`)}
+            onRequestDelete={() => setDeleteOpen(true)}
+            trigger={
               <IconButton label="词库操作" className="hidden sm:inline-flex">
                 <MoreHorizontal className="size-4" />
               </IconButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onSelect={() => {
-                  setRenameValue(book.name);
-                  setRenameOpen(true);
-                }}
-              >
-                <Pencil className="size-3.5" /> 重命名 / 编辑信息
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  useAppStore.getState().duplicateBook(book.id);
-                  toast.success("已复制成一册新的");
-                }}
-              >
-                <Layers className="size-3.5" /> 复制词库
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  downloadText(`${slugify(book.name)}.json`, serializeBookDoc(book));
-                  toast.success("已导出 JSON", { description: "包含字段表与全部词条，可再次导入" });
-                }}
-              >
-                <Download className="size-3.5" /> 导出 JSON（含字段表）
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem danger onSelect={() => setDeleteOpen(true)}>
-                <Trash2 className="size-3.5" /> 删除词库
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            }
+          />
         </div>
       </div>
 
@@ -554,48 +502,6 @@ export function BookWorkspace() {
         targetBook={book}
         onImported={() => toast.success("导入完成")}
       />
-
-      {/* 重命名对话框 */}
-      <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
-        <DialogHeader title="词库信息" desc="名称同时用于封面与导出文件名。" />
-        <DialogBody className="space-y-3">
-          <div className="space-y-1.5">
-            <div className="t-label-13 font-medium text-gray-900">名称</div>
-            <Input value={renameValue} onChange={(e) => setRenameValue(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <div className="t-label-13 font-medium text-gray-900">描述</div>
-            <Input
-              value={book.description ?? ""}
-              onChange={(e) => useAppStore.getState().updateBook(book.id, { description: e.target.value })}
-              placeholder="一句话说明这个词库"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <div className="t-label-13 font-medium text-gray-900">封面表情</div>
-            <Input
-              value={book.meta?.coverEmoji ?? ""}
-              onChange={(e) => useAppStore.getState().updateBook(book.id, { meta: { ...book.meta, coverEmoji: e.target.value } })}
-              placeholder="例如 📖"
-              className="w-24"
-            />
-          </div>
-        </DialogBody>
-        <DialogFooter>
-          <Button variant="secondary" onClick={() => setRenameOpen(false)}>
-            取消
-          </Button>
-          <Button
-            onClick={() => {
-              useAppStore.getState().updateBook(book.id, { name: renameValue.trim() || book.name });
-              setRenameOpen(false);
-              toast.success("已保存");
-            }}
-          >
-            保存
-          </Button>
-        </DialogFooter>
-      </Dialog>
 
       {/* 删除确认 */}
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>

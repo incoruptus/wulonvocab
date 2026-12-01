@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDownAZ, ArrowUpAZ, CalendarClock, CheckSquare, ChevronDown, ChevronRight, Copy, Download, Filter, FolderOpen, Layers, LockKeyhole, Merge,
-  PenLine, Plus, RotateCcw, Save, Search, Sparkles, Star, StarOff, Tag, Trash2, X,
+  MoreHorizontal, PenLine, Plus, RotateCcw, Save, Search, Sparkles, Star, StarOff, Tag, Trash2, X,
 } from "lucide-react";
 import type { Entry, Wordbook } from "@/lib/types";
 import { useAppStore } from "@/lib/store";
@@ -402,6 +402,37 @@ export function EntryList(props: EntryListProps) {
                 </section>
 
                 <section className="space-y-3 border-t border-gray-300 pt-4">
+                  <FilterSectionHeading title="列表显示" meta="仅本机" />
+                  <p className="t-label-12 text-gray-700">词条内容不变，只调整列表里显示哪些行。</p>
+                  <div className="divide-y divide-gray-300/70 rounded-lg bg-background-200 px-3">
+                    <SwitchRow
+                      label="音标"
+                      checked={prefs.showPhonetic}
+                      disabled={!ready}
+                      onCheckedChange={(showPhonetic) => updatePrefs({ showPhonetic })}
+                    />
+                    <SwitchRow
+                      label="中文释义"
+                      checked={prefs.showTranslation}
+                      disabled={!ready}
+                      onCheckedChange={(showTranslation) => updatePrefs({ showTranslation })}
+                    />
+                    <SwitchRow
+                      label="更新时间与标签"
+                      checked={prefs.showMeta}
+                      disabled={!ready}
+                      onCheckedChange={(showMeta) => updatePrefs({ showMeta })}
+                    />
+                    <SwitchRow
+                      label="复习状态与预测"
+                      checked={prefs.showReview}
+                      disabled={!ready}
+                      onCheckedChange={(showReview) => updatePrefs({ showReview })}
+                    />
+                  </div>
+                </section>
+
+                <section className="space-y-3 border-t border-gray-300 pt-4">
                   <FilterSectionHeading title="学习批次" meta="5–10 词" />
                   <p className="t-label-12 text-gray-700">从主题、来源、频率或随机词中单独取一批，不改变列表分区。</p>
                   <Field label="批次依据">
@@ -522,6 +553,10 @@ export function EntryList(props: EntryListProps) {
                           leechThreshold={studyConfigOf(book).leechThreshold}
                           masteryIndex={masteryIndex}
                           now={now}
+                          showPhonetic={prefs.showPhonetic}
+                          showTranslation={prefs.showTranslation}
+                          showMeta={prefs.showMeta}
+                          showReview={prefs.showReview}
                           active={entry.id === selectedId && !props.selecting}
                           selecting={props.selecting}
                           checked={props.selection.has(entry.id)}
@@ -559,27 +594,28 @@ export function EntryList(props: EntryListProps) {
           filteredCount={filteredIds.length}
         />
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-300 p-2.5">
-          <span className="t-label-12 text-gray-800">
+        <div className="space-y-2 border-t border-gray-300 p-2.5">
+          <span className="t-label-12 block text-gray-800">
             共 {book.entries.length} 词{filtered.length !== book.entries.length ? ` · 筛选 ${filtered.length}` : ""}
             {prefs.group !== "none" && visibleGroupCount > 0 ? ` · ${visibleGroupCount} 组` : ""}
           </span>
           <div className="flex items-center gap-1.5">
-            <Button size="sm" variant="secondary" onClick={() => props.onAddLookup()}>
-              <Search className="size-3.5" /> 添加并匹配
+            <Button size="sm" variant="secondary" className="min-w-0 flex-1 px-2 whitespace-nowrap" onClick={() => props.onAddLookup()}>
+              添加并匹配
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => createEntry()}>
-              <Plus className="size-3.5" /> 手动新建
+            <Button size="sm" variant="secondary" className="min-w-0 flex-1 px-2 whitespace-nowrap" onClick={() => createEntry()}>
+              手动新建
             </Button>
             <Button
               size="sm"
               variant={props.selecting ? "default" : "secondary"}
+              className="min-w-0 flex-1 px-2 whitespace-nowrap"
               onClick={() => {
                 if (props.selecting) props.onExitSelect();
                 else props.onEnterSelect(selectedId ?? filteredIds[0] ?? "");
               }}
             >
-              <CheckSquare className="size-3.5" /> {props.selecting ? "退出多选" : "批量编辑"}
+              {props.selecting ? "退出多选" : "批量编辑"}
             </Button>
           </div>
         </div>
@@ -735,6 +771,10 @@ function EntryRow({
   leechThreshold,
   masteryIndex,
   now,
+  showPhonetic,
+  showTranslation,
+  showMeta,
+  showReview,
   active,
   selecting,
   checked,
@@ -751,6 +791,10 @@ function EntryRow({
   leechThreshold: number;
   masteryIndex: MasteryIndex;
   now: number;
+  showPhonetic: boolean;
+  showTranslation: boolean;
+  showMeta: boolean;
+  showReview: boolean;
   active: boolean;
   selecting: boolean;
   checked: boolean;
@@ -823,20 +867,22 @@ function EntryRow({
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
           <span className="t-h-14 truncate text-gray-1000">{entry.headword || "（未命名词条）"}</span>
-          {phonetic.uk || phonetic.us ? (
+          {showPhonetic && (phonetic.uk || phonetic.us) ? (
             <span className="t-mono-12 shrink-0 text-gray-700">{phonetic.uk ?? phonetic.us}</span>
           ) : null}
           {entry.starred ? <Star className="size-3 shrink-0 self-center text-amber-700" fill="currentColor" /> : null}
         </div>
-        {preview ? <div className="t-label-12 mt-0.5 line-clamp-1 text-gray-800">{preview}</div> : null}
-        <div className="t-label-12 mt-1 flex items-center gap-1.5 text-gray-700">
-          <span>{timeAgo(entry.updatedAt)}</span>
-          {entry.tags.slice(0, 3).map((t) => (
-            <span key={t} className="rounded bg-gray-100 px-1.5">
-              {t}
-            </span>
-          ))}
-        </div>
+        {showTranslation && preview ? <div className="t-label-12 mt-0.5 line-clamp-1 text-gray-800">{preview}</div> : null}
+        {showMeta ? (
+          <div className="t-label-12 mt-1 flex items-center gap-1.5 text-gray-700">
+            <span>{timeAgo(entry.updatedAt)}</span>
+            {entry.tags.slice(0, 3).map((t) => (
+              <span key={t} className="rounded bg-gray-100 px-1.5">
+                {t}
+              </span>
+            ))}
+          </div>
+        ) : null}
         {leech.level !== "none" ? (
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <span
@@ -853,13 +899,17 @@ function EntryRow({
             </span>
           </div>
         ) : null}
-        <MasteryEvidence entryId={entry.id} index={masteryIndex} />
-        {r30 !== null ? (
-          <div className="t-label-12 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-gray-700">
-            <span className={memoryLabel === "稳固（当前）" ? "text-green-900" : undefined}>{memoryLabel}</span>
-            <span>30 天后约 {Math.round(r30 * 100)}%</span>
-            <span>下次复习 {formatDue(entry.srs?.due)}</span>
-          </div>
+        {showReview ? (
+          <>
+            <MasteryEvidence entryId={entry.id} index={masteryIndex} />
+            {r30 !== null ? (
+              <div className="t-label-12 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-gray-700">
+                <span className={memoryLabel === "稳固（当前）" ? "text-green-900" : undefined}>{memoryLabel}</span>
+                <span>30 天后约 {Math.round(r30 * 100)}%</span>
+                <span>下次复习 {formatDue(entry.srs?.due)}</span>
+              </div>
+            ) : null}
+          </>
         ) : null}
       </div>
       {!selecting ? (
@@ -877,7 +927,7 @@ function EntryRow({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <IconButton label="更多操作" size="xs" onClick={(e) => e.stopPropagation()}>
-                <span className="text-[14px] leading-none">⋯</span>
+                <MoreHorizontal className="size-3.5" />
               </IconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

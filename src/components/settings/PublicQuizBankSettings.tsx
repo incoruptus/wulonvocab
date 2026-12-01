@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
+import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
@@ -171,6 +172,88 @@ export function PublicQuizBankSettings() {
         <p className="t-label-12 text-gray-700">
           {savedCustom ? "自定义地址已保存；切换到官方或停用后仍会保留。" : "支持单文件题库或 64 分片清单，不保存 GitHub 凭据。"}
         </p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 词库题库页用的精简版：只显示当前公共题库状态与一键启用/刷新，
+ * 完整配置（自定义地址、停用）集中在「我的 → 题库」。
+ */
+export function PublicQuizBankSummary({ showManageLink = true }: { showManageLink?: boolean }) {
+  const settings = useAppStore((s) => s.settings);
+  const setSettings = useAppStore((s) => s.setSettings);
+  const { pending, run } = useSyncCommit();
+  const resolved = useMemo(() => resolvePublicQuizBank(settings), [settings]);
+  const [status, setStatus] = useState<PublicQuizBankStatus | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const sync = () => {
+      void getPublicQuizBankStatus().then((next) => {
+        if (alive) setStatus(next);
+      });
+    };
+    const unsubscribe = subscribePublicQuizBankStatus(sync);
+    sync();
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const activeStatus = status && (resolved.mode === "off" || status.url === resolved.url) ? status : null;
+  const statusText = resolved.mode === "off"
+    ? "当前已停用，学习时会先用个人题与本地题。"
+    : activeStatus?.state === "ready"
+      ? `已更新：${activeStatus.questionCount ?? 0} 道题，覆盖 ${activeStatus.wordCount ?? 0} 个词。`
+      : activeStatus?.state === "cached"
+        ? activeStatus.error
+          ? "更新失败，仍在使用本机缓存。"
+          : "正在使用本机缓存；连上网络后会条件更新。"
+        : activeStatus?.state === "error"
+          ? "最近一次读取失败，仍会先用缓存或本地题。"
+          : "尚未检查；学习时会按需读取。";
+
+  const enableOfficial = () => {
+    run(async () => {
+      await setSettings(officialPublicQuizBankSettings(settings.customQuizBankUrl ?? ""));
+      toast.success("已启用官方公共题库");
+      void prefetchPublicQuizBank(OFFICIAL_PUBLIC_QUIZ_BANK_URL, { force: true });
+      return true;
+    });
+  };
+
+  const refresh = () => {
+    const url = resolved.url;
+    if (!url) return;
+    run(async () => {
+      const ok = await prefetchPublicQuizBank(url, { force: true });
+      if (!ok) toast.error("更新失败，仍可使用本机缓存或本地题目");
+      return true;
+    });
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="t-label-13 font-medium text-gray-900">公共题库</span>
+        <Badge size="sm" variant={resolved.mode === "off" ? "gray" : "blue"}>{resolved.label}</Badge>
+        {showManageLink ? (
+          <Link href="/settings/quiz" className="ml-auto t-label-12 text-blue-900 hover:underline">去题库中心管理</Link>
+        ) : null}
+      </div>
+      <p className="t-label-12 text-gray-700">{statusText}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        {resolved.mode === "official" ? (
+          <Button size="sm" variant="secondary" disabled={pending} onClick={refresh}>
+            <RefreshCw className="size-3.5" /> 刷新官方题库
+          </Button>
+        ) : (
+          <Button size="sm" disabled={pending} onClick={enableOfficial}>一键启用官方题库</Button>
+        )}
+        <span className="t-label-12 text-gray-700">题库跟着账号；两层都启用时先个人、后公共。</span>
       </div>
     </div>
   );

@@ -185,10 +185,10 @@ export function SwitchRow({
   loading?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-0.5">
+    <div className="flex items-center justify-between gap-3 py-2">
       <div className="min-w-0">
         <div className="t-label-14 text-gray-1000">{label}</div>
-        {hint ? <div className="t-label-12 text-gray-800">{hint}</div> : null}
+        {hint ? <div className="t-label-12 mt-0.5 text-gray-800">{hint}</div> : null}
       </div>
       {loading ? (
         <span className="grid h-5 w-9 place-items-center" aria-busy="true" aria-label="正在同步到云端">

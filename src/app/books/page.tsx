@@ -5,20 +5,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
-  ArrowRight, ArrowUpRight, Archive, BookOpen, Brain, FileDown, FileJson, Layers, MoreHorizontal, Pause, Plus, RotateCcw, Sparkles, Trash2, Upload, WandSparkles,
+  ArrowRight, ArrowUpRight, Archive, BookOpen, MoreHorizontal, Plus, Sparkles, Upload, WandSparkles,
 } from "lucide-react";
 import type { Wordbook } from "@/lib/types";
 import { SCHEMA_PRESETS } from "@/lib/presets";
-import { serializeBookDoc } from "@/lib/serializers";
 import { studyOverview, studyStateOf } from "@/lib/study/queue";
 import { useAppStore } from "@/lib/store";
 import { TopNav } from "@/components/app/TopNav";
 import { ImportDialog } from "@/components/import/ImportDialog";
+import { BookActionsMenu } from "@/components/book/BookActionsMenu";
 import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Badge, Card, EmptyState } from "@/components/ui/misc";
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/overlay";
-import { cx, downloadText, slugify, timeAgo } from "@/lib/utils";
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "@/components/ui/overlay";
+import { cx, timeAgo } from "@/lib/utils";
 
 export default function BooksPage() {
   const router = useRouter();
@@ -27,12 +27,9 @@ export default function BooksPage() {
   const createBook = useAppStore((s) => s.createBook);
   const addSampleBook = useAppStore((s) => s.addSampleBook);
   const deleteBook = useAppStore((s) => s.deleteBook);
-  const setBookStudyState = useAppStore((s) => s.setBookStudyState);
-  const resetBookStudyProgress = useAppStore((s) => s.resetBookStudyProgress);
   const [newOpen, setNewOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
-  const [restoring, setRestoring] = useState<Wordbook | null>(null);
   const [name, setName] = useState("");
   const [presetId, setPresetId] = useState("oxford");
 
@@ -155,21 +152,6 @@ export default function BooksPage() {
                   onExport={() => router.push(`/book/export?id=${book.id}`)}
                   onStudy={() => router.push(`/study?id=${book.id}`)}
                   onDelete={() => setDeleting(book)}
-                  onPause={() => {
-                    setBookStudyState(book.id, "paused");
-                    toast.success(`已暂停「${book.name}」的学习`);
-                  }}
-                  onArchive={() => {
-                    setBookStudyState(book.id, "archived");
-                    toast.success(`已归档「${book.name}」`);
-                  }}
-                  onRestore={() => {
-                    if (studyStateOf(book) === "archived") setRestoring(book);
-                    else {
-                      setBookStudyState(book.id, "active");
-                      toast.success(`已恢复「${book.name}」的学习`);
-                    }
-                  }}
                 />
               ))}
             </div>
@@ -238,46 +220,6 @@ export default function BooksPage() {
         }}
       />
 
-      {/* 归档恢复：保留原计划或重置学习记录 */}
-      <Dialog open={restoring !== null} onOpenChange={(v) => !v && setRestoring(null)}>
-        <DialogHeader
-          title="恢复词库学习"
-          desc={restoring ? `「${restoring.name}」已归档。可以按原来的记忆进度继续，也可以把全部词条重置为未学。` : ""}
-        />
-        <DialogBody>
-          <p className="t-label-13 text-gray-800">
-            按原计划继续会保留到期时间与遗忘记录；重置后，所有词条都从新词开始，原来的复习进度不会保留。
-          </p>
-        </DialogBody>
-        <DialogFooter>
-          <Button variant="secondary" onClick={() => setRestoring(null)}>
-            取消
-          </Button>
-          <Button
-            onClick={() => {
-              if (!restoring) return;
-              setBookStudyState(restoring.id, "active");
-              toast.success(`已按原计划恢复「${restoring.name}」`);
-              setRestoring(null);
-            }}
-          >
-            按原计划继续
-          </Button>
-          <Button
-            variant="error"
-            onClick={() => {
-              if (!restoring) return;
-              resetBookStudyProgress(restoring.id);
-              setBookStudyState(restoring.id, "active");
-              toast.success(`已重置「${restoring.name}」的学习记录`);
-              setRestoring(null);
-            }}
-          >
-            重置学习记录
-          </Button>
-        </DialogFooter>
-      </Dialog>
-
       {/* 删除确认 */}
       <Dialog open={deleting !== null} onOpenChange={(v) => !v && setDeleting(null)}>
         <DialogHeader
@@ -322,22 +264,15 @@ function BookCard({
   onExport,
   onStudy,
   onDelete,
-  onPause,
-  onArchive,
-  onRestore,
 }: {
   book: Wordbook;
   onOpen: () => void;
   onExport: () => void;
   onStudy: () => void;
   onDelete: () => void;
-  onPause: () => void;
-  onArchive: () => void;
-  onRestore: () => void;
 }) {
   const due = studyOverview(book).due;
   const state = studyStateOf(book);
-  const inactive = state !== "active";
   return (
     <Card className="group relative flex cursor-pointer flex-col transition-shadow hover:shadow-geist-md" onClick={onOpen}>
       <div className="flex items-start gap-3">
@@ -351,65 +286,18 @@ function BookCard({
           </div>
         </div>
         <div onClick={(e) => e.stopPropagation()}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+          <BookActionsMenu
+            book={book}
+            onOpen={onOpen}
+            onStudy={onStudy}
+            onExportStudio={onExport}
+            onRequestDelete={onDelete}
+            trigger={
               <IconButton label="词库操作" size="sm" className="opacity-0 transition-opacity group-hover:opacity-100 max-sm:opacity-100 focus-visible:opacity-100">
                 <MoreHorizontal className="size-4" />
               </IconButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={inactive ? onOpen : onStudy}>
-                <Brain className="size-3.5" /> {inactive ? "打开词库" : "开始学习"}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={onOpen}>
-                <BookOpen className="size-3.5" /> 打开
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={onExport}>
-                <FileDown className="size-3.5" /> 导出工作室
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  downloadText(`${slugify(book.name)}.json`, serializeBookDoc(book));
-                  toast.success("已导出 JSON");
-                }}
-              >
-                <FileJson className="size-3.5" /> 导出 JSON
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  useAppStore.getState().duplicateBook(book.id);
-                  toast.success("已复制成一册新的");
-                }}
-              >
-                <Layers className="size-3.5" /> 复制
-              </DropdownMenuItem>
-              {state === "active" ? (
-                <>
-                  <DropdownMenuItem onSelect={onPause}>
-                    <Pause className="size-3.5" /> 暂停学习
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={onArchive}>
-                    <Archive className="size-3.5" /> 归档
-                  </DropdownMenuItem>
-                </>
-              ) : (
-                <>
-                  <DropdownMenuItem onSelect={onRestore}>
-                    <RotateCcw className="size-3.5" /> 恢复学习
-                  </DropdownMenuItem>
-                  {state === "paused" ? (
-                    <DropdownMenuItem onSelect={onArchive}>
-                      <Archive className="size-3.5" /> 归档
-                    </DropdownMenuItem>
-                  ) : null}
-                </>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem danger onSelect={onDelete}>
-                <Trash2 className="size-3.5" /> 删除
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            }
+          />
         </div>
       </div>
       {book.description ? (

@@ -20,6 +20,11 @@ export interface ViewPrefs {
   tag: string;
   collapsed: string[];
   showEmptyGroups: boolean;
+  /** 列表行内容显示开关：只影响当前设备上的列表密度 */
+  showPhonetic: boolean;
+  showTranslation: boolean;
+  showMeta: boolean;
+  showReview: boolean;
 }
 
 export interface SavedView {
@@ -50,6 +55,10 @@ export const DEFAULT_VIEW_PREFS: ViewPrefs = {
   tag: "",
   collapsed: [],
   showEmptyGroups: false,
+  showPhonetic: true,
+  showTranslation: true,
+  showMeta: true,
+  showReview: true,
 };
 
 const SORT_VALUES = new Set<string>(SORT_DIM_OPTIONS.map((item) => item.value));
@@ -79,6 +88,10 @@ export function normalizeViewPrefs(raw: unknown): ViewPrefs {
     tag: typeof value.tag === "string" ? value.tag : "",
     collapsed: Array.isArray(value.collapsed) ? value.collapsed.filter((item): item is string => typeof item === "string").slice(0, 500) : [],
     showEmptyGroups: Boolean(value.showEmptyGroups),
+    showPhonetic: value.showPhonetic !== false,
+    showTranslation: value.showTranslation !== false,
+    showMeta: value.showMeta !== false,
+    showReview: value.showReview !== false,
   };
 }
 

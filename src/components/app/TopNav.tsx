@@ -16,7 +16,7 @@ const NAV = [
   { href: "/books", label: "词库" },
   { href: "/import", label: "导入" },
   { href: "/skill", label: "AI Skill" },
-  { href: "/settings", label: "设置" },
+  { href: "/settings", label: "我的" },
 ];
 
 /**

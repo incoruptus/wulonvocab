@@ -111,8 +111,9 @@ const main = async () => {
     });
     await page.getByRole("button", { name: "刷新覆盖", exact: true }).click();
     await page.getByText(/此时不会把读取失败当成公共缺题/).waitFor();
-    record("无缓存且公共读取失败时不产生批量补题结论", await page.getByRole("button", { name: "批量补题（10 词）", exact: true }).count() === 0
-      && (await page.getByRole("button", { name: "补题", exact: true }).count()) === 0);
+    const bulkCount = await page.getByRole("button", { name: "批量补题（10 词）", exact: true }).count();
+    const rowCount = await page.getByRole("button", { name: "补题", exact: true }).count();
+    record("无缓存且公共读取失败时不产生批量补题结论", bulkCount === 0 && rowCount === 0, `bulk=${bulkCount} row=${rowCount}`);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await sleep(300);

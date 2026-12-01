@@ -92,15 +92,18 @@ export function QuizModeControl({
   disabled,
   onChange,
   compact = false,
+  hideLabel = false,
 }: {
   cfg: StudyConfig;
   disabled?: boolean;
   onChange: (patch: Partial<StudyConfig>) => void;
   compact?: boolean;
+  /** 外层卡片已经给出「学习模式」标题时不再重复 */
+  hideLabel?: boolean;
 }) {
   return (
     <div className="space-y-2.5">
-      <div className="t-label-13 font-medium text-gray-900">学习模式</div>
+      {hideLabel ? null : <div className="t-label-13 font-medium text-gray-900">学习模式</div>}
       <SegmentedControl<StudyConfig["quizMode"]>
         value={cfg.quizMode}
         disabled={disabled}
@@ -113,6 +116,7 @@ export function QuizModeControl({
         ]}
         grow
         size={compact ? "sm" : "md"}
+        className="max-sm:grid max-sm:grid-cols-2"
       />
       <p className="t-label-12 leading-5 text-gray-700">
         {cfg.quizMode === "flip" ? "先回忆，再翻面对照评级，不受其他题型开关影响。" : null}

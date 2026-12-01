@@ -45,7 +45,7 @@ export function studyConfigOf(book: Wordbook): StudyConfig {
     quizMode: cfg.quizMode === "choice" || cfg.quizMode === "cloze" || cfg.quizMode === "mix" ? cfg.quizMode : "flip",
     quizMixWeights: quizMixOf(cfg),
     choiceMixWeights: choiceMixOf(cfg),
-    quizBankSource: cfg.quizBankSource === "personal" || cfg.quizBankSource === "both" ? cfg.quizBankSource : "public",
+    quizBankSource: cfg.quizBankSource === "public" || cfg.quizBankSource === "personal" ? cfg.quizBankSource : "both",
     clozeEnabled: cfg.clozeEnabled !== false,
     aiCloze: cfg.aiCloze === true,
     spellEnabled: cfg.spellEnabled === true,

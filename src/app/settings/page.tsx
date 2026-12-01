@@ -2,25 +2,31 @@ import Link from "next/link";
 import { Archive, ChevronRight, Database, GitFork, GraduationCap, Info, Library, Palette, RefreshCw, Wifi } from "lucide-react";
 import { TopNav } from "@/components/app/TopNav";
 import { Card } from "@/components/ui/misc";
+import { ProfileHeader } from "@/components/settings/ProfileHeader";
 
-/** 设置索引页：分组入口，具体内容都在二级页（/settings/*） */
+/** 我的：账号头部 + 分组入口，具体内容都在二级页（/settings/*） */
 const GROUPS = [
   {
     label: "学习与内容",
     items: [
       { href: "/settings/study", icon: GraduationCap, title: "学习", desc: "复习参数、选择题题型、直选键位与退出去向" },
-      { href: "/settings/quiz", icon: Library, title: "题库", desc: "公共覆盖缺口、AI 补题与个人题库" },
+      { href: "/settings/quiz", icon: Library, title: "题库", desc: "官方公共题库、覆盖缺口与个人题库" },
       { href: "/settings/sources", icon: Wifi, title: "检索数据源", desc: "在线词典、AI 与自定义接口" },
       { href: "/settings/dictionaries", icon: Database, title: "本地词库", desc: "内置离线词典与自行导入的数据集" },
     ],
   },
   {
-    label: "应用",
+    label: "账号与数据",
+    items: [
+      { href: "/settings/sync", icon: RefreshCw, title: "跨端同步", desc: "GitHub 登录后自动对齐；也可导出同步包或面对面直传" },
+      { href: "/settings/identity", icon: GitFork, title: "GitHub 身份", desc: "头像、显示名与本机授权" },
+      { href: "/settings/data", icon: Archive, title: "备份与恢复", desc: "导出备份、恢复与清空数据" },
+    ],
+  },
+  {
+    label: "外观与关于",
     items: [
       { href: "/settings/appearance", icon: Palette, title: "外观", desc: "主题与强调色（本机偏好）" },
-      { href: "/settings/sync", icon: RefreshCw, title: "跨端同步", desc: "多台设备之间自动对齐" },
-      { href: "/settings/identity", icon: GitFork, title: "GitHub 身份", desc: "贡献者资料、显示名与本机授权" },
-      { href: "/settings/data", icon: Archive, title: "备份与恢复", desc: "导出备份、恢复与清空数据" },
       { href: "/settings/about", icon: Info, title: "关于", desc: "版本、鸣谢与技术栈" },
     ],
   },
@@ -32,9 +38,12 @@ export default function SettingsPage() {
       <TopNav />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 pb-24 pt-6 sm:px-6 sm:py-8">
         <div>
-          <h1 className="t-h-24">设置</h1>
-          <p className="t-label-13 mt-1 text-gray-800">词库与设置默认保存在这台设备上，开启跨端同步后会在多台设备之间自动对齐。</p>
+          <h1 className="t-h-24">我的</h1>
+          <p className="t-label-13 mt-1 text-gray-800">词库与设置保存在这台设备；登录 GitHub 后可在多台设备之间自动对齐。</p>
         </div>
+
+        <ProfileHeader />
+
         {GROUPS.map((group) => (
           <section key={group.label} className="space-y-2">
             <h2 className="t-label-12 font-medium text-gray-700">{group.label}</h2>

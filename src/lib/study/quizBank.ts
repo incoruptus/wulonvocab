@@ -259,12 +259,16 @@ export async function loadPublicQuizCoverage(
   const cached = await readPublicQuizCache<BankManifest>(manifestKey);
   let manifest = cached?.value ?? null;
   let fromCache = Boolean(cached);
+  let staleError: string | undefined;
   if (!manifest || opts.force) {
     if (opts.force) bankFailures.delete(url);
     const result = await fetchPublicJson<BankManifest>(url, { ...opts, cacheKey: manifestKey }, isBankManifest);
     if (result.value) {
       manifest = result.value;
       fromCache = !result.fromNetwork;
+    } else if (manifest) {
+      // 强制刷新失败但本机有缓存：保留结果，同时把失败原因交给界面提示。
+      staleError = "更新失败，继续使用本机缓存";
     }
   }
   if (!manifest || !isBankManifest(manifest)) {
@@ -284,6 +288,7 @@ export async function loadPublicQuizCoverage(
     updatedAt: manifest.updatedAt,
     checkedAt,
     withdrawals,
+    ...(staleError ? { error: staleError } : {}),
   };
   if ("questions" in manifest && Array.isArray(manifest.questions)) {
     return { ...base, state: fromCache ? "cached" : "ready", questions: manifest.questions, integrity: manifest.schemaVersion === 2 ? "verified" : "unverified" };

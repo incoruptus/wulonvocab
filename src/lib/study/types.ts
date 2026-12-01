@@ -105,7 +105,7 @@ export const DEFAULT_STUDY_CONFIG: StudyConfig = {
   autoSpeak: true,
   quizMode: "flip",
   quizMixWeights: { flip: 20, choice: 60, cloze: 20 },
-  quizBankSource: "public",
+  quizBankSource: "both",
   choiceMixWeights: { word2def: 25, word2zh: 25, zh2word: 25, def2word: 25 },
   choiceAdvance: "auto",
   choiceTypes: ["word2def", "word2zh", "zh2word", "def2word"],

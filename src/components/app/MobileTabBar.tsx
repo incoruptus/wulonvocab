@@ -15,7 +15,7 @@ const TABS = [
   { label: "词库", icon: BookOpen, href: "/books", match: ["/books", "/book"] },
   { label: "导入", icon: Upload, href: "/import", match: ["/import"] },
   { label: "AI Skill", icon: Sparkles, href: "/skill", match: ["/skill"] },
-  { label: "设置", icon: Settings, href: "/settings", match: ["/settings"] },
+  { label: "我的", icon: Settings, href: "/settings", match: ["/settings"] },
 ] as const;
 
 const HIDDEN_PREFIXES = ["/study", "/book/export"];

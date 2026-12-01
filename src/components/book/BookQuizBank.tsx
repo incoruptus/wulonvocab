@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { Field } from "@/components/ui/field";
 import { Card, CardTitle, EmptyState, SegmentedControl } from "@/components/ui/misc";
-import { PublicQuizBankSettings } from "@/components/settings/PublicQuizBankSettings";
+import { PublicQuizBankSummary } from "@/components/settings/PublicQuizBankSettings";
 import { BookQuizCoverageSummary } from "@/components/book/BookQuizCoverageSummary";
 
 export function BookQuizBank({ book }: { book: Wordbook }) {
@@ -34,24 +34,24 @@ export function BookQuizBank({ book }: { book: Wordbook }) {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 p-3 pb-8 sm:p-5">
       <div>
-        <h2 className="t-h-16 text-gray-1000">选择题题库</h2>
-        <p className="t-label-13 mt-1 text-gray-800">公共题库匿名只读；个人题库归你所有，可被多个词库引用并随用户空间同步。</p>
+        <h2 className="t-h-16 text-gray-1000">这本词库的取题方式</h2>
+        <p className="t-label-13 mt-1 text-gray-800">题库跟着账号，不跟词库。两层都启用时先看个人题，个人题缺失再回落到官方公共题库；这里决定这本词库启用哪几层。</p>
       </div>
 
       <Card className="space-y-4">
-        <CardTitle desc="决定当前词库先从哪一层取题。个人优先时，个人题命中后会使用个人版本。">题库分层</CardTitle>
+        <CardTitle desc="选「个人优先」时先取个人题，没命中再取官方公共题；也可以只取其中一层。">取题顺序</CardTitle>
         <SegmentedControl<NonNullable<StudyConfig["quizBankSource"]>>
-          value={cfg.quizBankSource ?? "public"}
+          value={cfg.quizBankSource ?? "both"}
           disabled={pending}
           onValueChange={(quizBankSource) => patch({ quizBankSource })}
           options={[
             { value: "public", label: "公共题库" },
             { value: "personal", label: "个人题库" },
-            { value: "both", label: "两层（个人优先）" },
+            { value: "both", label: "个人优先" },
           ]}
           grow
         />
-        <PublicQuizBankSettings />
+        <PublicQuizBankSummary />
         <BookQuizCoverageSummary book={book} />
         <div className="t-label-12 leading-5 text-gray-700">
           <p>没有命中题目时，再使用内置编辑题与词条现有内容。正常学习不会等待实时 AI。</p>
@@ -59,7 +59,7 @@ export function BookQuizBank({ book }: { book: Wordbook }) {
       </Card>
 
       <Card className="space-y-4">
-        <CardTitle desc="切换引用不会复制题目；覆盖情况与统一编辑已移到设置题库工作台。">当前词库的个人题库</CardTitle>
+        <CardTitle desc="可选：只有想让自己的题优先于公共题时才需要。切换引用不会复制题目；统一编辑在「我的 → 题库」的个人题库里。">引用个人题库（可选）</CardTitle>
         <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
           <Field label="引用的用户级题库">
             <Combobox

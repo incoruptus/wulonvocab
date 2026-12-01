@@ -90,7 +90,12 @@ const main = async () => {
     }
     record("内置官方题库默认可用", await page.getByText("官方公共题库", { exact: true }).isVisible());
     const officialRaw = "https://gist.githubusercontent.com/incoruptus/2446bf2794a4c2ff5de271ec7feb9e67/raw/wulonvocab-public-bank.json";
+    const bookUrl = page.url();
+    await page.goto(`${BASE}/settings/quiz`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /管理公共题库来源/ }).click();
     record("官方按钮选择稳定 Raw 地址", await page.getByText(officialRaw, { exact: true }).isVisible());
+    await page.goto(bookUrl, { waitUntil: "networkidle" });
+    await page.getByRole("radio", { name: "题库", exact: true }).click();
     await page.getByRole("radio", { name: "公共题库", exact: true }).click();
     await page.getByRole("radio", { name: "复习参数", exact: true }).click();
     record("word2def 在四子型默认启用", await page.getByRole("switch", { name: "看词选英文释义", exact: true }).isChecked());

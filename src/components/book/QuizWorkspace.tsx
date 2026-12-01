@@ -48,7 +48,7 @@ function LibraryDetails({ library }: { library: QuizLibrary }) {
   );
 }
 
-export function QuizWorkspace({ defaultView = "coverage" }: { defaultView?: WorkspaceView }) {
+export function QuizWorkspace({ defaultView = "coverage", showIntro = true }: { defaultView?: WorkspaceView; showIntro?: boolean }) {
   const hydrated = useAppStore((state) => state.hydrated);
   const libraries = useAppStore((state) => state.quizLibraries);
   const books = useAppStore((state) => state.books);
@@ -79,21 +79,20 @@ export function QuizWorkspace({ defaultView = "coverage" }: { defaultView?: Work
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="t-h-20">选择题题库</h2>
-          <p className="t-label-13 mt-1 max-w-[68ch] text-gray-800">先看当前词库缺哪些公共题，再按需补题。个人题库独立于词库，一个题库可以供多个词库使用。</p>
-        </div>
-        <Button onClick={() => { setNewName(""); setCreateOpen(true); }}><Plus className="size-4" /> 新建题库</Button>
-      </section>
+      {showIntro ? (
+        <section>
+          <h2 className="t-h-20">题库</h2>
+          <p className="t-label-13 mt-1 max-w-[68ch] text-gray-800">题库跟着账号走。取题时个人题优先，缺失时回落到官方公共题库；大多数情况启用官方题库就够了，个人题库只在想补充或覆盖公共题时才需要。</p>
+        </section>
+      ) : null}
 
       <SegmentedControl<WorkspaceView>
         value={view}
         onValueChange={setView}
         options={[
-          { value: "coverage", label: "覆盖缺口" },
-          { value: "generate", label: "AI 补题" },
+          { value: "coverage", label: "公共题库" },
           { value: "libraries", label: "个人题库" },
+          { value: "generate", label: "AI 补题" },
         ]}
         grow
       />
@@ -120,9 +119,12 @@ export function QuizWorkspace({ defaultView = "coverage" }: { defaultView?: Work
           {!hydrated ? <p className="t-label-13 text-gray-800">正在载入题库…</p> : libraries.length ? (
             <>
               <section className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="t-h-20">我的题库</h3>
-                  <button type="button" className="t-label-13 text-blue-900 hover:underline" onClick={() => setView("coverage")}>查看公共覆盖缺口</button>
+                  <div className="flex items-center gap-2">
+                    <button type="button" className="t-label-13 text-blue-900 hover:underline" onClick={() => setView("coverage")}>查看公共覆盖缺口</button>
+                    <Button size="sm" onClick={() => { setNewName(""); setCreateOpen(true); }}><Plus className="size-3.5" /> 新建题库</Button>
+                  </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {libraries.map((library) => {

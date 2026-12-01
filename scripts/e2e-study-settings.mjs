@@ -185,10 +185,10 @@ const main = async () => {
     await page.keyboard.press("Escape");
 
     await page.getByRole("radio", { name: "题库", exact: true }).click();
-    await page.getByRole("heading", { name: "选择题题库", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "这本词库的取题方式", exact: true }).waitFor();
     await page.getByRole("button", { name: "新建并关联", exact: true }).click();
     await page.goto(`${BASE}/settings/quiz?book=${encodeURIComponent(bookId)}&panel=libraries`, { waitUntil: "networkidle" });
-    await page.getByRole("heading", { name: "选择题题库", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "我的题库", exact: true }).waitFor();
     await page.getByRole("button", { name: "新建题目", exact: true }).click();
     const questionDialog = page.getByRole("dialog");
     await questionDialog.getByRole("heading", { name: "新建个人题目", exact: true }).waitFor();
@@ -242,8 +242,8 @@ const main = async () => {
     record("个人题可记录举报或纠错并显示版本记录", canReport && await page.getByText("1 条记录", { exact: true }).count() === 1);
     await page.goto(`${BASE}/book?id=${encodeURIComponent(bookId)}`, { waitUntil: "networkidle" });
     await page.getByRole("radio", { name: "题库", exact: true }).click();
-    await page.getByRole("heading", { name: "选择题题库", exact: true }).waitFor();
-    const officialLayers = await page.getByText("题库分层", { exact: true }).count();
+    await page.getByRole("heading", { name: "这本词库的取题方式", exact: true }).waitFor();
+    const officialLayers = await page.getByText("取题顺序", { exact: true }).count();
     record("词库题库页保留唯一分层配置与覆盖摘要", officialLayers === 1 && await page.getByTestId("book-quiz-coverage-summary").count() === 1);
     await page.getByRole("radio", { name: "个人题库", exact: true }).click();
     await sleep(700);
@@ -258,7 +258,7 @@ const main = async () => {
     await page.getByTestId("coverage-word").first().waitFor();
     record("个人题已覆盖时不要求重复补题", (await page.getByRole("button", { name: "补题", exact: true }).count()) === 0);
     await page.goto(`${BASE}/settings/quiz?book=${encodeURIComponent(bookId)}&panel=libraries`, { waitUntil: "networkidle" });
-    await page.getByRole("heading", { name: "选择题题库", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "我的题库", exact: true }).waitFor();
     record("统一题库页可访问且显示已导入题目", await page.getByText("40 道个人题，可被多个词库共同使用。", { exact: true }).isVisible());
     await page.screenshot({ path: join(shotDir, "quiz-library-desktop.png") });
     const sharedLibraryName = await page.evaluate((id) => new Promise((resolve, reject) => {
@@ -312,8 +312,8 @@ const main = async () => {
     await page.getByRole("button", { name: "撤销（Ctrl+Z）", exact: true }).click();
     await page.getByText("被 2 个词库引用，共 40 道题。", { exact: true }).waitFor();
     record("删除题库可全局撤销并恢复引用", true);
-    await page.goto(`${BASE}/book?id=${encodeURIComponent(bookId)}`, { waitUntil: "networkidle" });
-    await page.getByRole("radio", { name: "题库", exact: true }).click();
+    await page.goto(`${BASE}/settings/quiz?book=${encodeURIComponent(bookId)}`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /管理公共题库来源/ }).click();
 
     const longUrl = `https://gist.githubusercontent.com/example/${"a".repeat(180)}/raw/wulonvocab-public-bank.json`;
     await page.getByLabel("自定义公共题库").fill(longUrl);
@@ -322,7 +322,7 @@ const main = async () => {
     const address = page.getByText(longUrl, { exact: true });
     record("长公共地址在卡片内换行不溢出", await address.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
     await page.getByRole("button", { name: "停用公共题库", exact: true }).click();
-    await page.getByText("公共题库已停用", { exact: true }).waitFor();
+    await page.getByText("公共题库已停用", { exact: true }).first().waitFor();
     record("显式停用后仍保留自定义地址", await page.getByLabel("自定义公共题库").inputValue() === longUrl);
     await page.goto(`${BASE}/settings/quiz?book=${encodeURIComponent(bookId)}`, { waitUntil: "networkidle" });
     await page.getByText("公共已停用", { exact: true }).first().waitFor();

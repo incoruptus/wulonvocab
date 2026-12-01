@@ -13,6 +13,7 @@ function book() {
   value.savedViews = [{ id: "view-1", name: "待复习", updatedAt: 25, prefs: {
     sort: "due", dir: "asc", group: "none", tagMode: "first", contextKey: "", status: "learning",
     leechFilter: "all", starOnly: true, tag: "", collapsed: [], showEmptyGroups: false,
+    showPhonetic: false, showTranslation: true, showMeta: true, showReview: false,
   } }];
   return value;
 }

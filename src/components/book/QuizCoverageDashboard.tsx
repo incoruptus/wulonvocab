@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Card, EmptyState } from "@/components/ui/misc";
-import { PublicQuizBankSettings } from "@/components/settings/PublicQuizBankSettings";
+import { PublicQuizBankSettings, PublicQuizBankSummary } from "@/components/settings/PublicQuizBankSettings";
 import { QUIZ_KIND_LABEL } from "./QuizQuestionPreview";
 import { cx } from "@/lib/utils";
 
@@ -210,6 +210,9 @@ export function QuizCoverageDashboard({
           <Button size="sm" variant="secondary" disabled={loading} onClick={() => { void load(true); }}>
             <RefreshCw className={loading ? "size-3.5 animate-spin" : "size-3.5"} /> 刷新覆盖
           </Button>
+        </div>
+        <div className="rounded-lg bg-background-200 p-3">
+          <PublicQuizBankSummary showManageLink={false} />
         </div>
         <Card className="grid grid-cols-2 gap-px overflow-hidden bg-gray-300 p-0 lg:grid-cols-4" data-testid="coverage-summary">
           <SummaryCell label="公共精确覆盖" value={coverageLabel} hint={`${summary.covered} / ${summary.total} 个子型`} />

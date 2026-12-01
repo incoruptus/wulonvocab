@@ -2,21 +2,21 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { BookOpen, ChevronDown, Cloud, Copy, GitFork, KeyRound, RefreshCw, RotateCcw } from "lucide-react";
+import { BookOpen, Cloud, Copy, GitFork, KeyRound, RefreshCw, RotateCcw } from "lucide-react";
 import { loadGitHubAuth, getGitHubOAuthConfig, type GitHubAuthRecord } from "@/lib/githubOAuth";
 import { loadSyncMeta, saveSyncMeta } from "@/lib/sync/meta";
 import { generatePairCode, isPairCodeWellFormed, normalizePairCode } from "@/lib/sync/crypto";
 import { ensureAccountKeyFile, recoverPairCodeFromAccount } from "@/lib/sync/accountKey";
-import { getSyncStatus, markSyncIdle, markSyncOff, markSyncSynced, runGistSync, subscribeSyncStatus, type SyncStatus } from "@/lib/sync/engine";
+import { markSyncIdle, markSyncOff, markSyncSynced, runGistSync, subscribeSyncStatus, type SyncStatus } from "@/lib/sync/engine";
 import { githubGistAccessFromAuth, inspectGitHubGistMigration, type GitHubGistMigrationPlan } from "@/lib/sync/githubGist";
 import { loadGitHubSyncOptions } from "@/lib/sync/githubSyncOptions";
 import { syncDeps } from "@/components/sync/syncDeps";
 import type { SyncMeta } from "@/lib/sync/types";
 import { Button, IconButton } from "@/components/ui/button";
 import { Input, SwitchRow } from "@/components/ui/field";
-import { Badge } from "@/components/ui/misc";
+import { Badge, Card, CardTitle } from "@/components/ui/misc";
 import { Dialog, DialogBody, DialogFooter, DialogHeader } from "@/components/ui/overlay";
-import { formatDateTime, cx } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import { SyncGuideDialog } from "@/components/sync/SyncGuideDialog";
 
 const PHASE_META: Record<SyncStatus["phase"], { label: string; variant: "gray" | "blue" | "green" | "amber" }> = {
@@ -53,7 +53,6 @@ export function GistSyncBlock() {
   const [preparing, setPreparing] = useState(false);
   const [confirm, setConfirm] = useState<null | { kind: "regen" | "newgist" }>(null);
   const [migration, setMigration] = useState<MigrationDraft | null>(null);
-  const [showConfig, setShowConfig] = useState(true);
 
   const refresh = useCallback(async () => {
     const m = await loadSyncMeta();
@@ -76,7 +75,6 @@ export function GistSyncBlock() {
       setCheckedAt(Date.now());
       setTokenDraft(m.gist?.token ?? "");
       setCodeDraft(m.gist?.pairCode ?? "");
-      if ((m.gist?.token || m.gist?.tokenSource === "github-app") && m.gist.pairCode) setShowConfig(false);
     });
     const unsub = subscribeSyncStatus((s) => {
       setStatus(s);
@@ -104,26 +102,6 @@ export function GistSyncBlock() {
     else markSyncIdle();
   }, [configured, hasGistConfig, status.phase, meta?.lastSyncAt]);
 
-  const kick = useCallback(async (manual: boolean) => {
-    if (manual) setBusy(true);
-    try {
-      const current = (await loadSyncMeta()).gist;
-      const out = await runGistSync(syncDeps, { manual, ...await loadGitHubSyncOptions(current) });
-      if (manual) {
-        const parts: string[] = [];
-        const a = out.applied;
-        if (a) parts.push(`新增 ${a.booksAdded + a.entriesAdded} · 更新 ${a.booksUpdated + a.entriesUpdated} · 删除 ${a.booksDeleted + a.entriesDeleted}`);
-        if (out.conflicts) parts.push(`${out.conflicts} 处冲突按较新保留`);
-        toast.success(out.pulled || out.pushed ? "同步完成" : "已经是最新", { description: parts.join(" · ") || undefined });
-      }
-      void ensureAccountKeyAfterSync();
-    } catch (e) {
-      if (manual) toast.error(`同步失败：${(e as Error).message}`);
-    } finally {
-      if (manual) setBusy(false);
-    }
-  }, []);
-
   /** 同步成功后维护账号密钥封装；失败不影响同步结果。 */
   const ensureAccountKeyAfterSync = useCallback(async () => {
     try {
@@ -142,6 +120,26 @@ export function GistSyncBlock() {
       /* 账号密钥是增强路径，失败时保留手工配对码 */
     }
   }, []);
+
+  const kick = useCallback(async (manual: boolean) => {
+    if (manual) setBusy(true);
+    try {
+      const current = (await loadSyncMeta()).gist;
+      const out = await runGistSync(syncDeps, { manual, ...await loadGitHubSyncOptions(current) });
+      if (manual) {
+        const parts: string[] = [];
+        const a = out.applied;
+        if (a) parts.push(`新增 ${a.booksAdded + a.entriesAdded} · 更新 ${a.booksUpdated + a.entriesUpdated} · 删除 ${a.booksDeleted + a.entriesDeleted}`);
+        if (out.conflicts) parts.push(`${out.conflicts} 处冲突按较新保留`);
+        toast.success(out.pulled || out.pushed ? "同步完成" : "已经是最新", { description: parts.join(" · ") || undefined });
+      }
+      void ensureAccountKeyAfterSync();
+    } catch (e) {
+      if (manual) toast.error(`同步失败：${(e as Error).message}`);
+    } finally {
+      if (manual) setBusy(false);
+    }
+  }, [ensureAccountKeyAfterSync]);
 
   const patchGist = async (patch: Partial<NonNullable<SyncMeta["gist"]>>) => {
     const m = await loadSyncMeta();
@@ -271,48 +269,42 @@ export function GistSyncBlock() {
   const statusMeta = PHASE_META[status.phase];
 
   return (
-    <div className="space-y-3 rounded-lg bg-background-200 p-3.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <Cloud className="size-4 text-gray-800" />
-        <span className="t-label-13 font-medium text-gray-1000">自动同步 · GitHub Gist</span>
-        <Badge variant={statusMeta.variant} size="sm">{statusMeta.label}</Badge>
-        <span className="t-label-12 text-gray-700">
-          {status.phase === "error" && status.message ? <span className="text-amber-900">{status.message}</span>
-            : meta?.lastSyncAt ? `上次同步 ${formatDateTime(meta.lastSyncAt)}`
-              : configured ? "还没有同步过" : null}
-        </span>
-        <div className="ml-auto">
-          <Button variant="tertiary" size="sm" onClick={() => setGuideOpen(true)}><BookOpen className="size-3.5" /> 同步向导</Button>
+    <div className="space-y-4">
+      <Card className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Cloud className="size-4 text-gray-800" />
+          <span className="t-label-13 font-medium text-gray-1000">GitHub 自动同步</span>
+          <Badge variant={statusMeta.variant} size="sm">{statusMeta.label}</Badge>
+          <span className="t-label-12 text-gray-700">
+            {status.phase === "error" && status.message ? <span className="text-amber-900">{status.message}</span>
+              : meta?.lastSyncAt ? `上次同步 ${formatDateTime(meta.lastSyncAt)}`
+                : configured ? "还没有同步过" : null}
+          </span>
+          <div className="ml-auto">
+            <Button variant="tertiary" size="sm" onClick={() => setGuideOpen(true)}><BookOpen className="size-3.5" /> 同步向导</Button>
+          </div>
         </div>
-      </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button size="sm" onClick={() => void kick(true)} loading={busy || status.phase === "syncing"} disabled={!configured}>
-          <RefreshCw className="size-3.5" /> 立即同步
-        </Button>
-        <button type="button" aria-expanded={showConfig} onClick={() => setShowConfig((v) => !v)} className="t-label-12 inline-flex items-center gap-1 text-gray-700 transition-colors hover:text-gray-1000">
-          <ChevronDown className={cx("size-3.5 transition-transform", showConfig && "rotate-180")} />
-          {showConfig ? "收起配置" : githubMode ? "配对码 / GitHub 授权 / 仓库" : "配对码 / Token / 仓库"}
-        </button>
-        {!showConfig && configured ? <span className="t-mono-12 text-gray-700">仓库 {gist?.gistId ? `${gist.gistId.slice(0, 8)}…` : "未创建"}</span> : null}
-      </div>
+        {!configured ? (
+          <div className="rounded-lg bg-amber-700/10 p-2.5 t-label-12 text-amber-900">
+            还没配置同步空间：登录 GitHub 后可自动创建或认领，也可以在下方手工填写配对码与 Token。上传前会先用配对码加密。
+          </div>
+        ) : null}
 
-      {!configured ? (
-        <div className="rounded-lg bg-amber-700/10 p-2.5 t-label-12 text-amber-900">
-          还没配置：可以使用 GitHub 登录授权自动管理 Gist，也可以展开「配对码 / Token / 仓库」手工填写。上传前会先用配对码加密，中转站看到的只是密文。
+        <div className="flex flex-wrap items-center gap-3 border-t border-gray-300 pt-3">
+          <Button size="sm" onClick={() => void kick(true)} loading={busy || status.phase === "syncing"} disabled={!configured}>
+            <RefreshCw className="size-3.5" /> 立即同步
+          </Button>
+          <span className="t-label-12 text-gray-700">
+            {configured ? "手动拉取并推送一次；平时由自动同步负责。" : "配置完成后可手动同步。"}
+          </span>
         </div>
-      ) : null}
+      </Card>
 
-      {!githubMode && authReady ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-gray-300 pt-3">
-          <GitFork className="size-4 text-gray-800" />
-          <span className="t-label-12 text-gray-700">已连接 @{auth?.login}，可不再手工管理 Token 与 Gist。</span>
-          <Button size="sm" variant="secondary" loading={preparing} onClick={() => void prepareGitHub()}>使用 GitHub 登录授权</Button>
-        </div>
-      ) : null}
+      <Card className="space-y-4">
+        <CardTitle desc="配对码区分同一份加密空间；GitHub 授权负责读取与写入；仓库是实际存放位置。">同步空间</CardTitle>
 
-      {showConfig ? (
-        <div className="grid gap-3 border-t border-gray-300 pt-3 sm:grid-cols-2">
+        <div className={githubMode ? "space-y-4" : "grid gap-4 sm:grid-cols-2"}>
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5">
               <KeyRound className="size-3.5 text-gray-800" />
@@ -330,7 +322,7 @@ export function GistSyncBlock() {
           </div>
 
           {githubMode ? (
-            <div className="space-y-2">
+            <div className="space-y-2 border-t border-gray-300 pt-3">
               <div className="flex items-center gap-1.5">
                 <GitFork className="size-3.5 text-gray-800" />
                 <span className="t-label-13 font-medium text-gray-900">GitHub 登录授权</span>
@@ -352,14 +344,39 @@ export function GistSyncBlock() {
                 <Button size="sm" variant="secondary" disabled={!tokenDraft || tokenDraft === gist?.token} onClick={() => void patchGist({ token: tokenDraft.trim() }).then(() => toast.success("Token 已保存（只留在这台设备）"))}>保存</Button>
               </div>
               <div className="t-label-12 text-gray-700">
-                {gist?.gistId ? <>已连接仓库 {gist.gistId.slice(0, 8)}… <button type="button" className="underline underline-offset-2 hover:text-gray-900" onClick={() => setConfirm({ kind: "newgist" })}>重新创建</button></> : "第一次同步时，会在你的账号下创建 secret Gist；知道链接的人仍可访问"}
+                {gist?.gistId ? "Token 只留在这台设备，用于读写下方仓库。" : "第一次同步时，会在你的账号下创建 secret Gist。"}
               </div>
             </div>
           )}
         </div>
-      ) : null}
 
-      <SwitchRow label="自动同步" hint="打开应用 / 切回前台 / 恢复联网 / 每 30 分钟；除外观外的设置改动会立即同步并在云端确认" checked={Boolean(gist?.enabled)} onCheckedChange={(v) => void patchGist({ enabled: v })} />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-gray-300 pt-3">
+          <span className="t-label-12 inline-flex items-center gap-1 text-gray-700"><Cloud className="size-3.5" /> 存放位置</span>
+          <span className="t-mono-12 text-gray-900">
+            {gist?.gistId ? `${gist.gistId.slice(0, 8)}…${gist.gistId.slice(-4)}` : "尚未创建"}
+          </span>
+          {!githubMode && gist?.gistId ? (
+            <button type="button" className="t-label-12 underline underline-offset-2 text-gray-700 hover:text-gray-1000" onClick={() => setConfirm({ kind: "newgist" })}>
+              重新创建
+            </button>
+          ) : null}
+          <span className="t-label-12 text-gray-700">
+            {gist?.gistId ? "secret Gist，只通过应用读写。" : githubMode ? "首次同步会在账号下创建或认领。" : "知道链接的人仍可读到密文。"}
+          </span>
+        </div>
+
+        {!githubMode && authReady ? (
+          <div className="flex flex-wrap items-center gap-2 border-t border-gray-300 pt-3">
+            <GitFork className="size-4 text-gray-800" />
+            <span className="t-label-12 text-gray-700">已连接 @{auth?.login}，可不再手工管理 Token 与 Gist。</span>
+            <Button size="sm" variant="secondary" loading={preparing} onClick={() => void prepareGitHub()}>使用 GitHub 登录授权</Button>
+          </div>
+        ) : null}
+      </Card>
+
+      <Card>
+        <SwitchRow label="自动同步" hint="打开应用 / 切回前台 / 恢复联网 / 每 30 分钟；除外观外的设置改动会立即同步并在云端确认" checked={Boolean(gist?.enabled)} onCheckedChange={(v) => void patchGist({ enabled: v })} />
+      </Card>
 
       <SyncGuideDialog open={guideOpen} onOpenChange={setGuideOpen} />
 

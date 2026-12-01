@@ -138,7 +138,6 @@ async function main() {
     await page.goto(`${BASE}/settings/sync`, { waitUntil: "networkidle" });
     await seed(page);
     await page.reload({ waitUntil: "networkidle" });
-    await page.getByRole("button", { name: /配对码 \/ Token \/ 仓库/ }).click();
     record("本机 GitHub 授权提供自动 Gist 入口", await page.getByRole("button", { name: "使用 GitHub 登录授权", exact: true }).isVisible());
 
     await page.getByRole("button", { name: "使用 GitHub 登录授权", exact: true }).click();
@@ -163,7 +162,6 @@ async function main() {
     await seed(page, { gistId: null, enabled: false });
     list = [];
     await page.reload({ waitUntil: "networkidle" });
-    await page.getByRole("button", { name: /配对码 \/ Token \/ 仓库/ }).click();
     await page.getByRole("button", { name: "使用 GitHub 登录授权", exact: true }).click();
     await page.getByRole("heading", { name: "创建新的同步 Gist", exact: true }).waitFor();
     const writesBeforeCreate = writes;
