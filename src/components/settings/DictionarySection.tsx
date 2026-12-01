@@ -66,7 +66,7 @@ export function DictionarySection() {
       const state = useAppStore.getState();
       const localSrc = state.lookupSources.find((s) => s.kind === "localdict");
       if (localSrc && !localSrc.enabled) state.updateLookupSource(localSrc.id, { enabled: true });
-      toast.success(`「${dict.name}」已就绪：${rows.length} 词 · 离线查词 <10ms`, { id: t });
+      toast.success(`「${dict.name}」已经准备就绪啦：共收录 ${rows.length} 词 · 离线查词响应不到 10ms，快得像闪电一样呢`, { id: t });
     } catch (e) {
       toast.error(`导入失败：${(e as Error).message}`, { id: t });
     } finally {
@@ -79,7 +79,7 @@ export function DictionarySection() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="t-label-14 font-medium text-gray-900">内置词典 · 一键离线</div>
-          <p className="t-label-12 mt-0.5 text-gray-700">ECDICT 子集（MIT）· 下载后可离线查词，&lt;10ms</p>
+          <p className="t-label-12 mt-0.5 text-gray-700">ECDICT 精选子集（MIT 协议）· 下载到本地后即可离线查词，响应同样在 10ms 以内哟</p>
         </div>
         <Button size="sm" variant="secondary" loading={dictBusy} onClick={() => dictFileRef.current?.click()}>
           <Upload className="size-3.5" /> 导入词库文件
@@ -123,7 +123,7 @@ export function DictionarySection() {
         <EmptyState
           icon={<HardDrive className="size-4" />}
           title="尚未导入本地词库"
-          desc="ECDICT stardict.csv、OALD 导出 JSON、「单词 → 内容」字典都认；几十万条也能吃下，只是首次检索会慢一点。"
+          desc="无论是 ECDICT 的 stardict.csv、OALD 导出的 JSON，还是「单词对应内容」格式的字典文件，放进来都能顺利解析。哪怕是几十万条词的超大块头也能稳稳装下，只是第一次检索热身的时候会稍微多花一点点时间而已。"
         />
       ) : (
         <div className="space-y-2">

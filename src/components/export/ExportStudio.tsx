@@ -100,7 +100,7 @@ export function ExportStudio({ book }: { book: Wordbook }) {
       const root = rootRef.current;
       if (!root) return;
       await printPages(root, doc.geometry.paperMm, book.name);
-      toast.info("已打开打印窗口", { description: "目标选「另存为 PDF」；边距选「无」、缩放 100%、勾选「背景图形」" });
+      toast.info("已打开打印窗口", { description: "在打印窗口里把目标选为「另存为 PDF」，边距挑「无」、缩放保持 100%，再顺手把「背景图形」勾上，出来的排版效果就最完美啦。" });
     });
 
   const onRasterPdf = () =>
@@ -169,7 +169,7 @@ export function ExportStudio({ book }: { book: Wordbook }) {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>清晰度</DropdownMenuLabel>
               <DropdownMenuItem onSelect={() => void onPng(2, true)}>192 DPI · ZIP 压缩包</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void onPng(3.125, true)}>300 DPI · ZIP 压缩包（打印推荐）</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void onPng(3.125, true)}>300 DPI 超清画质 · 自动打包成 ZIP 压缩包（打算拿去打印的话强烈推荐选它哟）</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void onPng(4, true)}>384 DPI · ZIP 压缩包</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void onPng(3.125, false)}>300 DPI · 逐页下载</DropdownMenuItem>
             </DropdownMenuContent>
@@ -216,7 +216,7 @@ export function ExportStudio({ book }: { book: Wordbook }) {
                         </div>
                       </div>
                     ) : null}
-                    <span className="t-label-12 text-gray-700">词库越大这一步越久；期间界面可以正常操作。</span>
+                    <span className="t-label-12 text-gray-700">词库里的家当越多，这一步排版测量花的时间就会稍微久一点点。在它埋头干活的期间，界面上的其他地方依然可以正常操作，不用干等着哦。</span>
                   </div>
                 )}
               </div>
@@ -449,7 +449,7 @@ function PanelsLayout({ settings, patch, book }: PanelGroupProps) {
       </Panel>
 
       <Panel title="版式">
-        <Field label="分页模式" hint="对齐：每个词的题头尽量落在页首；连续：页面填满优先，换页只在整块或整条装不下时发生">
+        <Field label="分页模式" hint="选「对齐」会让每个词条的题头都尽量端正地落在每一页的开头，选「连续」则会优先把纸面填得满满当当，只有当整块内容实在塞不下时才会换到下一页。">
           <SegmentedControl
             value={settings.paginationMode ?? "align"}
             onValueChange={(v) => patch({ paginationMode: v })}
@@ -487,7 +487,7 @@ function PanelsLayout({ settings, patch, book }: PanelGroupProps) {
             </Field>
             <SliderRow label="栏间距" value={settings.columnGap} min={4} max={16} step={1} suffix="mm" onChange={(v) => patch({ columnGap: v })} />
             {normalizeCardStyle(settings.cardStyle) === "dictionary" && settings.columns === 1 ? (
-              <div className="t-label-12 text-gray-700">内容宽 ≥165mm（如 A4）时会自动排成 2 栏</div>
+              <div className="t-label-12 text-gray-700">当纸张的内容区宽度达到或超过 165mm（比如常见的 A4 纸）时，版面就会自动为你排成漂亮的双栏词典样式。</div>
             ) : null}
             <SliderRow label="词条间距" value={settings.entryGap} min={0} max={16} step={0.5} suffix="mm" onChange={(v) => patch({ entryGap: v })} />
           </>
@@ -609,7 +609,7 @@ function PanelsCards({ settings, patch, book }: PanelGroupProps) {
           </div>
           <SwitchRow
             label="切换时应用结构默认值"
-            hint="字体、字号、行距、间距、分页与网格随主题调整；之后仍可逐项微调"
+            hint="字体、字号、行距、间距、分页逻辑还有网格线都会跟着你选的主题一键切换，切换完之后，每一项细节也依然可以按你的喜好单独微调。"
             checked={applyDefaults}
             onCheckedChange={setApplyDefaults}
           />
@@ -619,8 +619,8 @@ function PanelsCards({ settings, patch, book }: PanelGroupProps) {
             value={settings.fontFamily}
             onValueChange={(v) => patch({ fontFamily: v })}
             options={[
-              { value: "sans", label: "无衬线", title: "英文 Geist Variable · 中文 HarmonyOS Sans" },
-              { value: "serif", label: "衬线", title: "英文 Georgia / Times · 中文思源宋体" },
+              { value: "sans", label: "无衬线", title: "英文采用 Geist Variable · 中文搭配 HarmonyOS Sans" },
+              { value: "serif", label: "衬线", title: "英文采用 Georgia / Times · 中文搭配思源宋体" },
             ]}
             grow
           />

@@ -253,7 +253,7 @@ export function PeerSyncDialog({
     <Dialog open={open} onOpenChange={handleOpen}>
       <DialogHeader
         title="扫码直传"
-        desc="两台设备面对面：一台出码、一台扫码，直连互换并合并，不经过 GitHub，也不经过任何服务器。"
+        desc="两台设备面对面直传：一台亮出二维码、一台打开相机扫一扫，就能直接建立点对点连接互换并合并数据。全程既不经过 GitHub，也不在任何服务器上落脚。"
       />
       <DialogBody className="space-y-4">
         {mode === null ? (
@@ -265,7 +265,7 @@ export function PeerSyncDialog({
             >
               <QrCode className="size-5 text-gray-800" />
               <div className="mt-2 t-label-13 font-medium text-gray-1000">本机出码（在这台扫码接收）</div>
-              <p className="mt-1 t-label-12 text-gray-700">会生成一张一次性二维码与会话码，等对方来扫。</p>
+              <p className="mt-1 t-label-12 text-gray-700">马上会为你生成一张一次性的二维码与会话码，安静等着另一台设备来扫就好了。</p>
             </button>
             <button
               type="button"
@@ -274,7 +274,7 @@ export function PeerSyncDialog({
             >
               <ScanLine className="size-5 text-gray-800" />
               <div className="mt-2 t-label-13 font-medium text-gray-1000">扫码加入（去扫对方的码）</div>
-              <p className="mt-1 t-label-12 text-gray-700">用相机扫对方屏幕；相机不可用可手动输入会话码。</p>
+              <p className="mt-1 t-label-12 text-gray-700">请用相机对准另一台设备屏幕上的二维码。要是相机正好不太方便使用，直接手动输入那串会话码也是一样的哟。</p>
             </button>
           </div>
         ) : null}
@@ -289,7 +289,7 @@ export function PeerSyncDialog({
               </IconButton>
             </div>
             <div className="flex items-center gap-1.5 t-label-12 text-gray-700">
-              <Wifi className="size-3.5" /> 会话码同时是加密钥匙：内容在两端之间直接加密传输
+              <Wifi className="size-3.5" /> 这串会话码同时也是你们之间的加密钥匙，所有内容都会在两台设备之间点对点加密传输。
             </div>
           </div>
         ) : null}

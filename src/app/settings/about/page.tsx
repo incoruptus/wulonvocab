@@ -15,7 +15,7 @@ export default function AboutSettingsPage() {
       <Card className="space-y-3">
         <CardTitle desc={`版本 ${pkg.version} · 来自 Caddy Wulon · 乌龙罐`}>WulonVocab（乌龙单词）</CardTitle>
         <p className="t-label-13 text-gray-800">
-          WulonVocab 是一个安静的词库工坊：字段由你组合，复习有它的节奏，攒下的词最后能排成一本可以打印的书。
+          WulonVocab 是一个专注本地的个人词汇工坊。没有多余的后台打扰，数据随身随心，随时随地！在这里把词库整理成顺眼的样子，跟着算法踏实积累掌握证据，最后把它们排成一本能拿在手里的书……今天也请愉快地背单词吧！
         </p>
         <div className="flex flex-wrap items-center gap-3 border-t border-gray-300 pt-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- 静态导出 + 外链头像，刻意使用原生 img */}

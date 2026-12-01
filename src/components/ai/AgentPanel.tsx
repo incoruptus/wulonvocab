@@ -221,12 +221,12 @@ export function AgentPanel({
     >
       <DialogHeader
         title="AI 词库管家"
-        desc={`直接让它加词、补字段、查重……动手前都会先给你过目；当前词库「${book.name}」`}
+        desc={`想加新词、补全空缺字段或者排查重复词条，直接开口吩咐 AI 管家就好啦。在它真正动手改数据之前，所有变更都会先列出来给你过目批准 · 当前正在打理词库「${book.name}」`}
       />
       <DialogBody className="flex h-[62vh] flex-col gap-3">
         {!configured ? (
           <div className="rounded-lg bg-amber-700/10 p-3 text-[13px] text-amber-900">
-                还没有接上 AI。到「我的 → 检索数据源 → AI」选一家服务商、贴上 Key（只保存在本机）。
+                目前还没有接上 AI 呢。请先去「我的 → 检索数据源 → AI」里挑一家服务商，把 API Key 粘贴进去（Key 只会安全地保存在本机，尽管放心哦）。
           </div>
         ) : null}
 
@@ -234,7 +234,7 @@ export function AgentPanel({
           {items.length === 0 ? (
             <div className="space-y-1.5 py-6 text-center">
               <Sparkles className="mx-auto size-5 text-gray-700" />
-              <div className="t-label-13 text-gray-800">试试：「加 10 个考研高频词」「把缺音标的词补上」「新增字段『常用搭配』」</div>
+              <div className="t-label-13 text-gray-800">不妨这样吩咐它试试：「帮我加 10 个考研高频词」「把目前缺音标的词都补上音标」「新增一个叫『常用搭配』的字段」</div>
             </div>
           ) : null}
           {items.map((it, i) => {
@@ -307,7 +307,7 @@ export function AgentPanel({
               }
             }}
             disabled={!configured || running}
-            placeholder={configured ? "说一句要它做什么（Enter 发送，Shift+Enter 换行）" : "先配置 AI 数据源"}
+            placeholder={configured ? "跟管家说一句你想让它做什么吧（按 Enter 直接发送，按 Shift+Enter 换行）" : "先配置 AI 数据源"}
             className="t-copy-14 max-h-28 min-h-9 flex-1 resize-none rounded-md bg-background-100 px-3 py-2 text-gray-1000 shadow-geist-border outline-none focus:ring-2 focus:ring-blue-700/40 disabled:opacity-60"
           />
           {running ? (
@@ -332,7 +332,7 @@ export function AgentPanel({
         {aiSource ? (
           <div className="flex items-center gap-2">
             <Badge variant="gray" size="sm">{aiSource.config.model}</Badge>
-            <span className="t-label-12 text-gray-700">工具在本机执行；新增字段与删除词条都会先给你过目。</span>
+            <span className="t-label-12 text-gray-700">所有工具操作都会在本机安全执行。不管是新增字段还是删除词条，真正落笔前都会先端出来给你过目确认的。</span>
           </div>
         ) : null}
       </DialogBody>

@@ -3,32 +3,34 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Brain, Coffee, ExternalLink, FileDown, Layers, Upload } from "lucide-react";
 import { TopNav } from "@/components/app/TopNav";
 import { AiGenerateHero } from "@/components/import/AiGenerateHero";
+import { RotatingHeroTitle } from "@/components/home/RotatingHeroTitle";
 import { Badge, Card } from "@/components/ui/misc";
 
 export const metadata: Metadata = {
   title: "WulonVocab · 乌龙单词",
-  description: "你攒下的词，值得被认真对待。字段自由组合，复习自有节奏，排版打印成书。",
+  description:
+    "随身随心，随时随地！WulonVocab 是住在浏览器里的私人英语词库。字段结构由你自由定义，复习时机交给算法安排，攒够了词还能体面地排版打印成纸质书呢。",
 };
 
 const FEATURES = [
   {
     icon: Layers,
-    title: "字段随你定",
-    desc: "音标、释义、词族、词形变化、搭配、例句、情景标签……十几种字段随你添减、拖动排序；改了字段名，老数据自己跟着走。",
+    title: "字段结构，按你的喜好来",
+    desc: "音标、义项、例句、搭配、表格还有图片……十几种字段都可以按你的习惯增减和拖拽排序。哪怕中途改了字段名字，老数据也会自己乖乖跟过去。万一失手删掉了某个字段，原本的内容也只是退回未定义区待命，随时都能重新提拔回来，完全不必有心理负担哟。",
     href: "/books",
-    link: "翻翻我的词库",
+    link: "去我的词库看看",
   },
   {
     icon: Brain,
-    title: "记得刚刚好",
-    desc: "FSRS 把复习安排在最该出现的时刻：翻卡自评，或从四个释义里认出它；四档评级直给下次间隔。数据默认留在设备。",
+    title: "在快要忘掉的时刻，准时出现",
+    desc: "复习调度就安心交给 FSRS-6 算法吧。新词先走三步认个脸熟，老词则会算准你记忆快要模糊的那一刻过来敲门。四档评级会直接告诉你下次见面的间隔。要是某天遇到实在背不动的顽固词，按一下先放下，它就会识趣地退避，咱们改天再战！",
     href: "/learn",
-    link: "看看今天学什么",
+    link: "看看今日计划",
   },
   {
     icon: FileDown,
-    title: "落成纸上的样子",
-    desc: "从 A4 到 32 开；双栏词典版式、封面与索引、镜像装订边距；矢量 PDF 文字可搜，PNG 最高 384 DPI，像一本真的书。",
+    title: "印在纸上，就是一本真正的书",
+    desc: "在屏幕上背熟了，也可以把它们漂亮地落到纸面上！从 A4 到掌心大小的 32 开都能优雅地排出来，多栏布局、封面、索引和装订边距都已备好。无论是文字可搜索的矢量 PDF，还是超过 300 DPI 的高清 PNG 图包都能直接导出。拿去装订一下，就是一本相当端正的私人词典呢！",
     href: "/books",
     link: "挑一本去排版",
   },
@@ -62,9 +64,9 @@ export default function LandingPage() {
               词库 · 复习 · 成书
             </Badge>
           </div>
-          <h1 className="t-h-32 mt-6 max-w-2xl text-gray-1000">把单词，做成一本真正精美的书。</h1>
+          <RotatingHeroTitle className="t-h-32 mt-6 max-w-2xl text-gray-1000" />
           <p className="t-copy-14 mt-4 max-w-xl text-gray-900">
-            把散落的词收进一个地方：字段随你组合，复习自有节奏；排好版打印装订，就是一本属于自己的书。
+            随身随心，随时随地！把平时遇到的生词规整地收进 WulonVocab 吧。怎么设计字段、按什么节奏复习，甚至最后印成什么开本的小册子，全都由你做主。所有数据默认安稳地留在本地，也欢迎你登录 GitHub 账户以实现多端同步……安全感就是这么简单！
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
@@ -106,17 +108,16 @@ export default function LandingPage() {
 
         {/* 学习模式 */}
         <section className="mt-10 rounded-2xl border border-gray-300 bg-background-200 p-6">
-          <div className="t-h-20">三种学习模式，也可以混搭</div>
+          <div className="t-h-20">三种练习方式，单选或混搭都很棒。</div>
           <p className="t-label-13 mt-1 max-w-2xl text-gray-800">
-            「翻卡自评」先回忆，再翻面对照；「看词选义」从四个释义里认出对的那一个；「Cloze」从例句里找回被挖掉的词。
-            忘记的词稍后还会再敲一次门，何时见面由它安排。
+            想要简单直接，就用熟悉度自评翻卡核对。想测测反应，限时四选一准备了中英互选与英英释义四种考法，里面还掺了真正的易混词来考验你哟。想再严格一点，就用 Cloze 模式把例句里挖掉的词填回去，或者直接动手拼写。你可以只挑一种专心刷，也能按权重调配混搭……没记住的词会在本轮稍后重新出现，直到你彻底拿下为止！
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <span className="rounded-full bg-background-100 px-3 py-1 text-[13px] shadow-geist-border">熟悉度自评</span>
-            <span className="rounded-full bg-background-100 px-3 py-1 text-[13px] shadow-geist-border">限时选择题</span>
-            <span className="rounded-full bg-background-100 px-3 py-1 text-[13px] shadow-geist-border">Cloze 例句挖空</span>
-            <span className="rounded-full bg-background-100 px-3 py-1 text-[13px] shadow-geist-border">系统语音自动发音</span>
-            <span className="wv-desktop-only rounded-full bg-background-100 px-3 py-1 text-[13px] shadow-geist-border">键盘 DFJK / WEIO 快捷操作</span>
+            <span className="rounded-full bg-background-100 px-3 py-1 text-[13px] shadow-geist-border">限时四子型选择题</span>
+            <span className="rounded-full bg-background-100 px-3 py-1 text-[13px] shadow-geist-border">Cloze 例句填空与拼写</span>
+            <span className="rounded-full bg-background-100 px-3 py-1 text-[13px] shadow-geist-border">自动发音</span>
+            <span className="wv-desktop-only rounded-full bg-background-100 px-3 py-1 text-[13px] shadow-geist-border">键盘 DFJK 与 WEIO 快捷操作</span>
           </div>
         </section>
 
@@ -124,11 +125,11 @@ export default function LandingPage() {
         <section className="mt-10 rounded-2xl border border-gray-300 bg-background-100 p-6">
           <AiGenerateHero />
           <p className="t-label-12 mt-4 border-t border-gray-300 pt-3 text-gray-700">
-            更愿意用自己顺手的 AI？把{" "}
+            如果平时有更习惯的外部 AI Agent，把这里的{" "}
             <Link href="/skill" className="text-blue-900 hover:underline">
               AI Skill 规范文件
             </Link>{" "}
-            交给它，产出的 JSON 一样可以导入。
+            交给它就行了哟！只要是按照规范生成的 JSON 词表，就可以准确无误地导进 WulonVocab。
           </p>
         </section>
 

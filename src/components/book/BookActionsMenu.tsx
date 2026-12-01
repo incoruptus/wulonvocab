@@ -188,11 +188,11 @@ export function BookActionsMenu({
       <Dialog open={restoreOpen} onOpenChange={setRestoreOpen}>
         <DialogHeader
           title="恢复词库学习"
-          desc={`「${book.name}」已归档。可以按原来的记忆进度继续，也可以把全部词条重置为未学。`}
+          desc={`「${book.name}」目前正处在归档休息的状态。重新唤醒它的时候，你是想顺着原本的记忆进度继续背下去，还是干脆把所有词条都重置成未学状态呢？`}
         />
         <DialogBody>
           <p className="t-label-13 text-gray-800">
-            按原计划继续会保留到期时间与遗忘记录；重置后，所有词条都从新词开始，原来的复习进度不会保留。
+            顺着原计划继续的话，之前的到期时间和遗忘记录都会完好地保留下来。要是选择重置，所有词条都会忘掉过去、重新变回新词，之前辛苦攒下的复习进度可就彻底清零了哟。
           </p>
         </DialogBody>
         <DialogFooter>

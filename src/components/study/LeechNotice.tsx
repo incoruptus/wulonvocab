@@ -39,7 +39,7 @@ export function LeechNotice({
     ? "这个词已暂时搁置"
     : leech
       ? `顽固词 · 已忘记 ${info.lapses} 次`
-      : `易忘提醒 · 已忘记 ${info.lapses}/${info.threshold} 次`;
+      : `易忘词小提醒 · 这个词已经累计忘掉 ${info.lapses}/${info.threshold} 次了呢`;
 
   const suspend = (days: 7 | 30) => {
     setEntrySuspension(book.id, entry.id, days);
@@ -58,10 +58,10 @@ export function LeechNotice({
         <div className={cx("t-label-13 font-medium", leech ? "text-red-900" : "text-amber-900")}>{title}</div>
         <p className="t-label-12 mt-1 text-gray-800">
           {suspended
-            ? `将在 ${formatDateTime(info.until!)} 自动回到原队列；这期间不改到期时间，也不改学习记录。`
+            ? `它会在 ${formatDateTime(info.until!)} 后自动回到原来的复习队列里。在这段冷静期里，既不会改动它原有的到期时间，也不会抹掉你以前攒下的学习记录。`
             : leech
-              ? "先别硬背。可以暂时搁置、改卡降低一次要记的信息量，或降级重学。"
-              : `再忘记 ${Math.max(0, info.threshold - info.lapses)} 次会达到顽固词阈值，可以先改卡或添加一条自撰例句。`}
+              ? "碰上硬骨头就先别硬磕啦。你可以把它暂时搁置几天冷静一下，或者去改改卡片、给单次要记的信息减减肥，再不然干脆让它降级重新学起也很不错哟。"
+              : `再忘掉 ${Math.max(0, info.threshold - info.lapses)} 次，这个词就要正式荣升为顽固词了哟。趁现在先去调整一下卡片内容，或者亲手为它补一条印象深刻的例句吧。`}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -98,9 +98,9 @@ export function LeechNotice({
       </div>
 
       <Dialog open={resetOpen} onOpenChange={setResetOpen}>
-        <DialogHeader title="降级为未学？" desc="保留词条内容、标签与星标，只清除这个词的学习记录和搁置。" />
+        <DialogHeader title="降级为未学？" desc="这样做会完好留住词条本身的内容、标签与星标，只把挂在它身上的学习记录和搁置状态清理干净。" />
         <DialogBody>
-          <p className="t-label-13 text-gray-800">之后会重新进入新词三步流程。已经积累的 R(30)、复习次数与遗忘次数会归零。</p>
+          <p className="t-label-13 text-gray-800">清理过后，它就会像初次见面一样重新陪你走一遍新词三步流程。当然，之前在这个词上攒下的 R(30)、复习次数与遗忘次数也会一并归零，干干净净地从头开始。</p>
         </DialogBody>
         <DialogFooter>
           <Button variant="secondary" onClick={() => setResetOpen(false)}>

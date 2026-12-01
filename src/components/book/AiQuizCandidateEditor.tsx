@@ -60,7 +60,7 @@ export function AiQuizCandidateEditor({
       definition: candidate.target.definition,
     });
     if (!validated) {
-      const message = "修改后未通过校验：检查唯一答案、四个选项、易混项说明与目标义项";
+      const message = "修改后的内容还没能通过规则校验呢：请检查一下是不是有且仅有一个正确答案、凑齐了四个不重复的选项，并且填好了易混项说明与目标义项哟。";
       setError(message);
       toast.error(message);
       return;
@@ -70,7 +70,7 @@ export function AiQuizCandidateEditor({
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }} widthClass="max-w-2xl" mobileFull>
-      <DialogHeader title="编辑 AI 候选" desc={`${candidate.target.word} · ${QUIZ_KIND_LABEL[candidate.question.kind]}。编辑只修改本次入库草稿，不覆盖本机候选。`} />
+      <DialogHeader title="编辑 AI 候选" desc={`正在编辑 ${QUIZ_KIND_LABEL[candidate.question.kind]} · ${candidate.target.word}。这里的修改只会作用于即将入库的这一份草稿，不会反过来覆盖掉本机原来的 AI 候选记录。`} />
       <DialogBody className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="单词"><Input value={candidate.target.word} disabled /></Field>

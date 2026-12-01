@@ -166,7 +166,7 @@ export function SyncSection() {
       <section className="space-y-2">
         <div>
           <h2 className="t-h-16">自动同步</h2>
-          <p className="t-label-13 mt-1 text-gray-800">登录 GitHub 后自动创建或认领加密 Gist；不登录也可以手工填写配对码与 Token。</p>
+          <p className="t-label-13 mt-1 text-gray-800">登录 GitHub 后即可自动创建或认领加密 Gist。如果不想走账号登录，也可以在下方手动填写配对码与 Token 来连接。</p>
         </div>
         <GistSyncBlock />
       </section>
@@ -177,7 +177,7 @@ export function SyncSection() {
           <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-900"><QrCode className="size-4" /></span>
           <div className="min-w-0 flex-1">
             <div className="t-label-14 font-medium text-gray-1000">扫码直传</div>
-            <div className="t-label-12 text-gray-700">免 GitHub、面对面；一台出码、一台扫码，直连互换并合并。</div>
+            <div className="t-label-12 text-gray-700">不需要经过 GitHub，两台设备面对面坐好，一台亮码、一台扫码，就能直接加密互换数据并完成合并。</div>
           </div>
           <Button variant="secondary" size="sm" onClick={() => setPeerOpen(true)} disabled={!meta}>打开</Button>
         </Card>
@@ -187,7 +187,7 @@ export function SyncSection() {
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-900"><Download className="size-4" /></span>
             <div className="min-w-0 flex-1">
               <div className="t-label-14 font-medium text-gray-1000">同步包</div>
-              <div className="t-label-12 text-gray-700">零配置的离线搬运：导出 → 传输 → 在另一台导入合并。</div>
+              <div className="t-label-12 text-gray-700">零配置的离线搬家方案：先在这台设备导出同步包，传到另一台设备后导入并预览合并就好了。</div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -294,7 +294,7 @@ export function SyncSection() {
                 <div className="t-label-13 text-gray-800">没有冲突，按较新记录自动合并。</div>
               )}
 
-              <div className="t-label-12 text-gray-700">合并前会自动保存一份安全快照，可随时找回。</div>
+              <div className="t-label-12 text-gray-700">每次合并开始前，系统都会在本机自动为你留存一份安全快照，万一合完觉得不满意，随时都能原样找回来。</div>
             </>
           ) : (
             <div className="t-label-13 text-gray-800">正在准备合并…</div>

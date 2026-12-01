@@ -45,7 +45,7 @@ export function StudySettings() {
 
   return (
     <Card className="space-y-4">
-      <CardTitle desc="对所有词库通用，会随跨端同步。按词库参数请在词库工作区的「复习参数」页调整。">通用学习偏好</CardTitle>
+      <CardTitle desc="这里的偏好对所有词库都通用，还会跟着跨端同步走。如果想单独调整某本词库的脾气，去那本词库工作区的「复习参数」页里修改就好了。">通用学习偏好</CardTitle>
       <div className="space-y-1.5">
         <div className="t-label-13 font-medium text-gray-900">关闭学习后去往</div>
         <Select
@@ -57,7 +57,7 @@ export function StudySettings() {
             { value: "back", label: "返回上一页" },
           ]}
         />
-        <p className="t-label-12 text-gray-700">「返回上一页」在没有上一页时会回到词库页。退出时仍可选择保留或放弃本轮进度。</p>
+        <p className="t-label-12 text-gray-700">选了「返回上一页」之后，万一找不到来时的上一页，就会稳稳带你回到词库页。退出学习的时候，依然可以由你决定是保留还是放弃本轮的进度哟。</p>
       </div>
       <div className="grid gap-3 border-t border-gray-300 pt-3.5 sm:grid-cols-2">
         <div className="space-y-1.5">
@@ -71,7 +71,7 @@ export function StudySettings() {
               { value: "challenge", label: "挑战 · 60 次" },
             ]}
           />
-          <p className="t-label-12 text-gray-700">统计每次有反馈的练习；新词首学与课后回炉都计入。</p>
+          <p className="t-label-12 text-gray-700">每一次带有反馈的练习都会认真算进目标里，不管是新词初次见面，还是没记住留在课后回炉，全都算数哦。</p>
         </div>
         <div className="space-y-1.5">
           <div className="t-label-13 font-medium text-gray-900">学习日从几点开始</div>
@@ -85,7 +85,7 @@ export function StudySettings() {
       </div>
       <SwitchRow
         label="显示连续学习天数"
-        hint="每周自动宽恕一个漏学日，只恢复连续，不补学习量；关闭后仍显示「本周 5/7」备用轨道"
+        hint="每周都会自动为你宽恕一天漏学，帮你把连续学习的纪录接上，当然那天的学习量是不会凭空补上的哟。就算关掉这个开关，旁边也会贴心地保留一条「本周 5/7」的备用轨道为你打气。"
         checked={settings.streakEnabled !== false}
         onCheckedChange={(v) => setSettings({ streakEnabled: v })}
       />
@@ -93,7 +93,7 @@ export function StudySettings() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="t-label-13 font-medium text-gray-900">选择题直选键位（网页端）</div>
-            <div className="t-label-12 text-gray-700">键盘直选四个选项；F / J / R / S / U 为会话保留键。</div>
+            <div className="t-label-12 text-gray-700">可以直接用键盘一键选中四个选项。由于 F / J / R / S / U 已经在学习会话里担负着专门的职责，这里就把它们作为保留键留出来啦。</div>
           </div>
           <SegmentedControl
             value={keyMode}

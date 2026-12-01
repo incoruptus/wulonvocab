@@ -160,7 +160,7 @@ export function SchemaDesigner({ book }: { book: Wordbook }) {
                     <SectionIcon name={def.icon} className="size-3.5 shrink-0" />
                     <span className="min-w-0">
                       <span className="block font-medium">{def.label}</span>
-                      <span className="block truncate text-[11px] text-gray-700">{def.hint}</span>
+                      <span className="block line-clamp-2 text-[11px] leading-snug text-gray-700">{def.hint}</span>
                     </span>
                   </DropdownMenuItem>
                 );
@@ -189,7 +189,7 @@ export function SchemaDesigner({ book }: { book: Wordbook }) {
             <EmptyState
               icon={<Plus className="size-4" />}
               title="字段表为空"
-              desc="添加字段或应用模板开始设计你的词卡结构。"
+              desc="从添加单个字段或套用一套预设模板开始，亲手设计出你心仪的词卡结构吧。"
               action={
                 <Button size="sm" onClick={() => setPresetOpen(true)}>
                   应用模板
@@ -208,7 +208,7 @@ export function SchemaDesigner({ book }: { book: Wordbook }) {
           <EmptyState
             icon={<Layers className="size-4" />}
             title="选择一个字段进行配置"
-            desc="可修改名称、图标、颜色、显示选项；拖动左侧列表调整顺序。"
+            desc="字段的名称、图标、颜色和显示选项都由你随心修改。想要调整顺序的话，按住左边的列表直接上下拖动就好了。"
           />
         )}
       </div>
@@ -325,7 +325,7 @@ function SortableFieldRow({
               danger
               onSelect={() => {
                 useAppStore.getState().removeSection(book.id, section.id);
-                toast.success(`已删除字段「${section.label}」`, { description: "词条中的数据仍保留在「未定义字段」中，可随时提升回来。" });
+                toast.success(`已删除字段「${section.label}」`, { description: "就算删掉了字段，词条里原有的数据也依然安全地收在「未定义字段」里。什么时候又需要它了，随时可以重新提拔回来哦。" });
               }}
             >
               <Trash2 className="size-3.5" /> 删除字段
@@ -498,7 +498,7 @@ function FieldConfig({
               />
             ))}
           </div>
-          <p className="t-label-12 text-gray-700">字段级强调色会覆盖导出主题色（用于标签、标记等）。</p>
+          <p className="t-label-12 text-gray-700">为字段单独设置强调色之后，它在标签和标记上就会盖过全局的导出主题色，展现出自己独特的色彩。</p>
         </div>
 
         <SwitchRow
@@ -579,7 +579,7 @@ function FieldConfig({
           </div>
         </div>
         <p className="t-label-12 text-gray-700">
-          按导出卡片样式渲染：整行 / 并排、强调色与显示选项都会直接反映在这里；示例内容不会写进任何词条。
+          这里是严格按照导出卡片的真实样式来渲染的。无论是整行还是并排、强调色还是显示选项，只要改一下就能立刻看到效果。预览用的示例内容绝对不会偷偷写进你的真实词条里，尽管放心哦。
         </p>
       </Card>
 
@@ -621,7 +621,7 @@ function PresetDialog({ book, open, onOpenChange }: { book: Wordbook; open: bool
   const preset = SCHEMA_PRESETS.find((p) => p.id === presetId)!;
   return (
     <Dialog open={open} onOpenChange={onOpenChange} widthClass="max-w-2xl">
-      <DialogHeader title="字段模板" desc="应用预设结构。替换会移除现有字段（数据保留）；合并只补充缺失字段。" />
+      <DialogHeader title="字段模板" desc="准备套用预设结构了哟。选择「替换」会撤下现有的字段（里面的数据依然完好留存着，尽管放心），选择「合并」则只会贴心地为你补上目前还缺着的字段。" />
       <DialogBody className="space-y-3">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {SCHEMA_PRESETS.map((p) => (

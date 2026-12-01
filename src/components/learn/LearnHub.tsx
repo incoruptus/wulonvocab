@@ -148,7 +148,7 @@ export function LearnHub() {
             <EmptyState
               icon={<BookOpen className="size-4" />}
               title="还没有词库"
-              desc="先创建词库或导入词表，就能开始按记忆规律复习了。"
+              desc="先新建一本词库，或者把现成的词表导进来，就能顺着记忆规律为你安排每天的复习了。"
               action={
                 <Link href="/books">
                   <Button size="sm">去创建词库</Button>
@@ -224,7 +224,7 @@ export function LearnHub() {
                 })}
               </div>
             ) : (
-              <p className="t-label-12 text-gray-700">接下来 7 天没有安排复习，专心学新词就好。</p>
+              <p className="t-label-12 text-gray-700">接下来 7 天居然完全没有待办的复习任务，简直是难得的清闲时光呢，这阵子就请专心认识新词吧！</p>
             )}
           </Card>
         ) : null}
@@ -332,7 +332,7 @@ export function LearnHub() {
                 <EmptyState
                   icon={<BookOpen className="size-4" />}
                   title="词库都归档了"
-                  desc="归档的词库仍保留内容与历史，可以到词库列表恢复学习。"
+                  desc="归档后的词库依然为你安稳地保留着所有内容与学习历史。哪天突然想念它了，去词库列表里随时都能把它重新唤醒。"
                   action={
                     <Link href="/books">
                       <Button size="sm" variant="secondary">管理词库</Button>

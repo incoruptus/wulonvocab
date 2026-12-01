@@ -338,7 +338,7 @@ export function AiQuizGenerator({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="t-h-20 text-gray-1000">AI 生成选择题</h2>
-          <p className="t-label-13 mt-1 max-w-[72ch] text-gray-800">学习与批量生成共用本机候选。生成不会直接改写个人题库，预览或编辑并确认后才入库同步。</p>
+          <p className="t-label-13 mt-1 max-w-[72ch] text-gray-800">日常学习与批量生成共用的是同一个本机 AI 候选库。AI 生成出来的题目不会自作主张直接写进你的个人题库，一定要等你亲自预览或编辑、点头确认入库之后，才会正式进入个人题库并跟随同步。</p>
         </div>
         <Button size="sm" variant="secondary" loading={planning} disabled={planning} onClick={() => void refresh()}><RefreshCw className="size-3.5" /> 刷新本机状态</Button>
       </div>
@@ -358,7 +358,7 @@ export function AiQuizGenerator({
         {tab === "generate" ? (
           <div className="space-y-5">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="AI 数据源" hint="只使用已启用的 AI 源，凭据仅在请求发出时注入。">
+              <Field label="AI 数据源" hint="这里只会调用你已经启用的 AI 数据源，而 API Key 等凭据只会在请求真正发出的那一刻才在本机注入。">
                 <Select
                   value={selectedSource?.id ?? ""}
                   onValueChange={setSourceId}
@@ -410,7 +410,7 @@ export function AiQuizGenerator({
                   </label>
                 ))}
                 {!filteredEntries.length ? <EmptyState title="没有匹配的词条" desc="换个关键词，或先在词库中添加单词。" /> : null}
-                {filteredEntries.length > 100 ? <p className="t-label-12 bg-gray-100 p-3 text-gray-700">列表仅显示前 100 个匹配词；使用筛选或“选择当前筛选”可处理全部结果。</p> : null}
+                {filteredEntries.length > 100 ? <p className="t-label-12 bg-gray-100 p-3 text-gray-700">下方列表默认只为你展示前 100 个匹配的词条。要是想一口气处理更多，配合上面的筛选器或者点击「选择当前筛选」就能把它们全部兜进来啦。</p> : null}
               </div>
             </div>
 
@@ -424,11 +424,11 @@ export function AiQuizGenerator({
                   </label>
                 ))}
               </div>
-              <p className="t-label-12 leading-5 text-gray-700">一个词一次请求，最多四题。同批中某个子型不合法时，其他成功结果仍会保存。</p>
+              <p className="t-label-12 leading-5 text-gray-700">每个单词只发一次请求，一口气最多为你生成四个子型的题目。就算同一批里某个子型没能通过校验，其余校验合格的题目也依然会完好地保存下来。</p>
             </div>
 
             <div className="grid gap-3 border-t border-gray-300 pt-4 sm:grid-cols-[1fr_auto]">
-              <Field label="每小时请求预算" hint="学习与批量共享。请求发出前占额度，失败也计入；默认 30 次。">
+              <Field label="每小时请求预算" hint="日常学习与批量出题共享同一份每小时请求预算。请求在发出的那一刻就会占用额度，就算中途失败也会计入次数，默认每小时上限是 30 次哟。">
                 <Input type="number" min={1} max={100} value={budgetDraft} onChange={(event) => { budgetDirty.current = true; setBudgetDraft(event.target.value); }} />
               </Field>
               <Button size="sm" variant="secondary" className="self-end" onClick={() => {
@@ -448,7 +448,7 @@ export function AiQuizGenerator({
             ) : null}
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-300 pt-4">
-              <p className="t-label-12 max-w-[60ch] leading-5 text-gray-700">只发送目标词、义项与最多 12 个同词性候选词，不发送复习记录、标签、笔记、设备标识或 API Key。</p>
+              <p className="t-label-12 max-w-[60ch] leading-5 text-gray-700">请求时只会把目标词、义项和最多 12 个同词性的候选干扰词发给 AI，像你的复习记录、标签、个人笔记、设备标识还有 API Key 是绝对不会发出去的。</p>
               <Button loading={planning} disabled={planning || !generationEntries.length || !kinds.length} onClick={() => void openPlan()}><Play className="size-3.5" /> 预览生成计划</Button>
             </div>
           </div>
@@ -457,7 +457,7 @@ export function AiQuizGenerator({
         {tab === "candidates" ? (
           <div className="space-y-4">
             <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
-              <Field label="确认入库的目标题库" hint="候选本身只在本机，不会同步，但会进入完整账户备份；保存后才会进入个人题库。">
+              <Field label="确认入库的目标题库" hint="AI 候选题本身只安静地留在本机独立数据库里，不参与日常跨端同步，但会稳妥地装进完整账户备份中。只有被你挑中并确认保存的题目，才会正式进入个人题库。">
                 <Select
                   value={targetLibrary?.id ?? ""}
                   onValueChange={setTargetLibraryId}
@@ -510,7 +510,7 @@ export function AiQuizGenerator({
                 })}
               </div>
             ) : (
-              <EmptyState icon={<Database className="size-5" />} title={candidates.length ? "没有匹配的候选" : "还没有本机 AI 候选"} desc="批量生成或学习命中的 AI 题会出现在这里。候选可预览、编辑、忽略，确认后保存到个人题库。" action={<Button size="sm" variant="secondary" onClick={() => setTab("generate")}>去批量生成</Button>} />
+              <EmptyState icon={<Database className="size-5" />} title={candidates.length ? "没有匹配的候选" : "还没有本机 AI 候选"} desc="无论是批量生成出来的，还是平时学习时命中的 AI 题，都会整整齐齐地汇集在这里。你可以慢慢预览、修改或忽略它们，觉得满意的再确认收进个人题库就好了。" action={<Button size="sm" variant="secondary" onClick={() => setTab("generate")}>去批量生成</Button>} />
             )}
           </div>
         ) : null}
@@ -556,14 +556,14 @@ export function AiQuizGenerator({
                 </div>
               );
             }) : (
-              <EmptyState icon={<Clock className="size-5" />} title="还没有生成任务" desc="生成任务会保存在本机。暂停或关闭页面后，已完成结果保留，可从剩余项目继续。" action={<Button size="sm" variant="secondary" onClick={() => setTab("generate")}>创建生成任务</Button>} />
+              <EmptyState icon={<Clock className="size-5" />} title="还没有生成任务" desc="批量生成任务会实时保存在本机。就算中途暂停或者不小心关掉了页面，已经生成的成果也全都留着，下次回来随时能接着剩下的词继续跑。" action={<Button size="sm" variant="secondary" onClick={() => setTab("generate")}>创建生成任务</Button>} />
             )}
           </div>
         ) : null}
       </Card>
 
       <Dialog open={Boolean(plan)} onOpenChange={(open) => { if (!open && !busyTaskId) setPlan(null); }} widthClass="max-w-xl" mobileFull>
-        <DialogHeader title="确认生成计划" desc="这是付费网络请求。确认后才会创建任务并开始生成。" />
+        <DialogHeader title="确认生成计划" desc="这一步会向你配置的 AI 服务商发起付费网络请求，等你按下确认之后，才会正式创建任务并开始生成哟。" />
         <DialogBody className="space-y-4">
           {plan ? (
             <>
@@ -572,13 +572,13 @@ export function AiQuizGenerator({
                 <div className="rounded-lg bg-gray-100 p-3"><p className="t-label-12 text-gray-700">待生成题</p><p className="t-h-18 text-gray-1000">{plan.questionCount}</p></div>
                 <div className="rounded-lg bg-gray-100 p-3"><p className="t-label-12 text-gray-700">最多请求</p><p className="t-h-18 text-gray-1000">{plan.requestCount}</p></div>
               </div>
-              {plan.limited ? <p className="t-label-13 text-amber-900">选择超过单次上限，本次只处理前 20 个词与最多 40 道题。</p> : null}
+              {plan.limited ? <p className="t-label-13 text-amber-900">勾选的数量超出了单次批量上限呢，这一轮会先帮你处理前 20 个词（最多生成 40 道题）。</p> : null}
               <div className="space-y-2 t-label-13 text-gray-800">
                 <p>数据源：{selectedSource?.label} · {plan.task.model}</p>
-                <p>已有候选跳过：{plan.skippedQuestions} 题。候选词不足或目标为空的词也会跳过，不消耗请求。</p>
-                <p>发送范围：目标词、词性、中英文义项，以及最多 12 个同词性候选词。</p>
-                <p>结果先保存为本机候选，不同步，但会进入完整账户备份。只有后续确认入库的个人题才会同步。</p>
-                <p>具体费用以服务商账单为准。可暂停后续任务，当前请求结束后不再开新请求。</p>
+                <p>已有候选跳过：{plan.skippedQuestions} 道题。如果遇到同词性候选干扰词不够、或者还没有填写释义的词条，系统会自动帮你跳过，不会白白浪费请求额度的。</p>
+                <p>实际发送的数据范围仅限：目标词头、词性、中英文义项，以及最多 12 个同词性的候选词。</p>
+                <p>生成出来的结果会先作为本机候选妥善存好，虽然不走日常同步，但会包含在完整账户备份里。只有等你后续确认入库变成了个人题，它才会跟着同步走。</p>
+                <p>实际产生的费用请以你的 AI 服务商账单为准。生成期间随时可以点暂停，系统会在当前这一个单词的请求跑完后立刻停手，不再发起新请求。</p>
               </div>
             </>
           ) : null}
@@ -590,7 +590,7 @@ export function AiQuizGenerator({
       </Dialog>
 
       <Dialog open={Boolean(previewing)} onOpenChange={(open) => { if (!open) setPreviewing(null); }} widthClass="max-w-lg" mobileFull>
-        <DialogHeader title="学习卡预览" desc="选项顺序与正式学习一致，此处只预览，不记录评分。" />
+        <DialogHeader title="学习卡预览" desc="这里的选项排列顺序和正式学习时一模一样，不过在这儿点选纯粹是为了让你预览手感，不会记入真实评分的，随便点点看吧。" />
         <DialogBody>{previewing ? <QuizQuestionPreview question={previewing} /> : null}</DialogBody>
         <DialogFooter><Button onClick={() => setPreviewing(null)}>关闭预览</Button></DialogFooter>
       </Dialog>
@@ -603,11 +603,11 @@ export function AiQuizGenerator({
           {pendingSave ? (
             <>
               <p className="t-label-14 text-gray-1000">{pendingSave.word} · {QUIZ_KIND_LABEL[pendingSave.kind]}</p>
-              <p className="t-label-13 leading-6 text-gray-800">将创建稳定题目 ID 与义项快照，并随当前用户空间同步。本机候选保留，不会被覆盖或删除。</p>
+              <p className="t-label-13 leading-6 text-gray-800">确认之后会为它分配稳定的题目 ID 并拍下义项快照，接着随你的个人题库一起跨端同步。原本的本机候选依然会留在原地，不会被覆盖或删掉。</p>
               {pendingDuplicateCount ? (
                 <div className="flex gap-2 rounded-lg bg-amber-700/10 p-3 text-sm text-amber-900">
                   <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                  <p>该题库层已有 {pendingDuplicateCount} 道同词同子型题。确认后仍会另存为新题，不覆盖原题。</p>
+                  <p>该题库层已经有 {pendingDuplicateCount} 道同词同子型的题目了呢。确认之后依然会为你另存为一道新题，绝对不会粗暴地覆盖掉你原来的题目。</p>
                 </div>
               ) : null}
               {saveError ? <p className="t-label-13 text-red-900">{saveError}</p> : null}

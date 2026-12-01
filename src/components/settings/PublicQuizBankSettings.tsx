@@ -124,7 +124,7 @@ export function PublicQuizBankSettings() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-1">
           <div className="t-label-13 font-medium text-gray-900">公共题库来源</div>
-          <p className="t-label-12 text-gray-700">官方题库按需匿名读取，可随时切换到自定义地址或停用。</p>
+          <p className="t-label-12 text-gray-700">官方公共题库会在需要时按分片匿名读取，你也可以随时切换成自己的自定义地址，或者干脆把它停用。</p>
         </div>
         <Badge size="sm" variant={resolved.mode === "off" ? "gray" : "blue"}>{resolved.label}</Badge>
       </div>
@@ -170,7 +170,7 @@ export function PublicQuizBankSettings() {
           <Button variant="secondary" disabled={pending || !customDraft.trim()} onClick={saveCustom}>保存并启用</Button>
         </div>
         <p className="t-label-12 text-gray-700">
-          {savedCustom ? "自定义地址已保存；切换到官方或停用后仍会保留。" : "支持单文件题库或 64 分片清单，不保存 GitHub 凭据。"}
+          {savedCustom ? "你填写的自定义地址已经妥善存好啦，就算切回官方源或者暂时停用，这串地址也依然会为你留着。" : "同时支持单文件格式或 64 分片清单格式的公共题库，读取过程完全匿名，不会保存任何 GitHub 凭据。"}
         </p>
       </div>
     </div>
@@ -205,15 +205,15 @@ export function PublicQuizBankSummary({ showManageLink = true }: { showManageLin
 
   const activeStatus = status && (resolved.mode === "off" || status.url === resolved.url) ? status : null;
   const statusText = resolved.mode === "off"
-    ? "当前已停用，学习时会先用个人题与本地题。"
+    ? "公共题库当前处于停用状态，平时学习时会直接调用你的个人题库与本地兜底题目。"
     : activeStatus?.state === "ready"
-      ? `已更新：${activeStatus.questionCount ?? 0} 道题，覆盖 ${activeStatus.wordCount ?? 0} 个词。`
+      ? `公共题库缓存已更新：当前共收录 ${activeStatus.questionCount ?? 0} 道题，覆盖了 ${activeStatus.wordCount ?? 0} 个单词。`
       : activeStatus?.state === "cached"
         ? activeStatus.error
           ? "更新失败，仍在使用本机缓存。"
-          : "正在使用本机缓存；连上网络后会条件更新。"
+          : "目前正在使用本机缓存的公共题，等连上网络之后会在后台悄悄通过条件请求检查更新。"
         : activeStatus?.state === "error"
-          ? "最近一次读取失败，仍会先用缓存或本地题。"
+          ? "最近一次联网读取没能成功，不过别担心，学习时会继续稳稳使用本机已有的缓存或本地题目。"
           : "尚未检查；学习时会按需读取。";
 
   const enableOfficial = () => {
@@ -253,7 +253,7 @@ export function PublicQuizBankSummary({ showManageLink = true }: { showManageLin
         ) : (
           <Button size="sm" disabled={pending} onClick={enableOfficial}>一键启用官方题库</Button>
         )}
-        <span className="t-label-12 text-gray-700">题库独立于词库；两层都启用时先个人、后公共。</span>
+        <span className="t-label-12 text-gray-700">题库与词库彼此独立，当两层题库同时启用时，会始终按照先个人、后公共的顺序为你供题。</span>
       </div>
     </div>
   );

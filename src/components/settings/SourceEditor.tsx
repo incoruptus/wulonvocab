@@ -84,12 +84,12 @@ export function SourceEditor({ source, removable }: { source: LookupSourceConfig
       },
     });
     setModels(null);
-    toast.success(`已按「${preset.label}」填充，粘贴 Key 即可`);
+    toast.success(`已经帮你按「${preset.label}」的预设填好地址啦，只要把你的 API Key 粘贴进来就能直接用。`);
   };
 
   const pullModels = async () => {
     if (!activePreset) {
-      toast.error("自定义服务商没有模型清单，直接填写模型名即可");
+      toast.error("自定义服务商没有现成的模型清单可以选，直接在框里手填你要用的模型名称就好了。");
       return;
     }
     setModelsBusy(true);
@@ -101,7 +101,7 @@ export function SourceEditor({ source, removable }: { source: LookupSourceConfig
     } catch (e) {
       toast.error(`拉取失败：${(e as Error).message}`, {
         id: t,
-        description: "该服务商可能未开放 /models，可直接手填模型名",
+        description: "这家服务商可能没有开放 /models 模型列表接口，请直接手动输入模型名称吧。",
       });
     } finally {
       setModelsBusy(false);
@@ -141,7 +141,7 @@ export function SourceEditor({ source, removable }: { source: LookupSourceConfig
       });
       const r = res[0];
       if (r?.ok) {
-        toast.success(`测试成功：${r.tookMs}ms，返回 ${Object.keys(r.draft?.values ?? {}).length} 个字段`, { id: t });
+        toast.success(`连接测试非常顺利：耗时 ${r.tookMs}ms，成功带回了 ${Object.keys(r.draft?.values ?? {}).length} 个字段的数据！`, { id: t });
       } else {
         toast.error(`测试失败：${r?.error ?? "无结果"}`, { id: t });
       }
@@ -178,19 +178,19 @@ export function SourceEditor({ source, removable }: { source: LookupSourceConfig
         <div className="mt-3 space-y-2.5">
           {source.kind === "freedict" ? (
             <p className="t-label-12 text-gray-800">
-              dictionaryapi.dev：这个来源已多年没更新、时好时坏（默认关闭）。建议改用「网络综合词典」或内置离线词库。
+              dictionaryapi.dev：这个开源接口已经好几年没有维护更新了，平时连接也是时好时坏的（所以默认帮你关掉啦）。更推荐改用旁边的「网络综合词典」或者内置的离线词库哟。
             </p>
           ) : null}
 
           {source.kind === "zerodict" ? (
             <p className="t-label-12 text-gray-800">
-              零配置综合词源：freedictionaryapi.com（音标 / 英文释义 / 例句 / 近反义词 / 词形）＋ MyMemory 中文翻译（每天约 5 千词）。两个来源都无需注册、无需 Key。
+              零配置的综合词源组合：由 freedictionaryapi.com 负责提供音标、英英释义、例句、近反义词和词形变化，再搭配 MyMemory 提供中文释义（每天大约有 5,000 词的免费额度）。两边都不需要注册账号，也不用填任何 Key，开箱即用。
             </p>
           ) : null}
 
           {source.kind === "youdao" ? (
             <div className="space-y-2.5">
-              <Labeled label="代理前缀（含 {url} 时会替换为处理过的目标地址，否则直接接在后面）">
+              <Labeled label="代理地址前缀（如果地址里包含 {url} 占位符，会自动替换成编码后的目标地址，没有的话就会直接拼接在前缀后面）">
                 <Input
                   value={source.config.proxyPrefix ?? ""}
                   onChange={(e) => updateSource(source.id, { config: { proxyPrefix: e.target.value } })}
@@ -199,7 +199,7 @@ export function SourceEditor({ source, removable }: { source: LookupSourceConfig
                 />
               </Labeled>
               <p className="t-label-12 text-gray-800">
-                有道接口不允许网页直接访问，需要一个代理地址（自己搭一个或找现成的都行）。词典音频（dictvoice）无需代理。
+                有道词典的网页接口由于跨域限制不允许浏览器直接访问，所以需要填一个中转代理地址才能联通（自己顺手搭一个或者找个现成的都可以）。不过它的单词发音音频（dictvoice）是不需要代理就能直接播放的哟。
               </p>
             </div>
           ) : null}
@@ -289,7 +289,7 @@ export function SourceEditor({ source, removable }: { source: LookupSourceConfig
               </div>
               {activePreset?.note ? <p className="t-label-12 text-gray-700">{activePreset.note}</p> : null}
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <Labeled label="视觉模型（可选，图片 / 扫描件导入用）">
+                <Labeled label="视觉模型（选填，专门在导入单词表照片或扫描件的时候派上用场）">
                   <Input
                     value={source.config.visionModel ?? ""}
                     onChange={(e) => updateSource(source.id, { config: { visionModel: e.target.value } })}

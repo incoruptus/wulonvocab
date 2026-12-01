@@ -161,7 +161,7 @@ export function ImportDialog({
     >
       <DialogHeader
         title="文件导入"
-        desc="WulonVocab 文档、词条数组、词典对象、CSV / NDJSON 都能进；先预览，再选择新建、合并、补缺或替换。"
+        desc="标准的 WulonVocab 文档、词条数组、词典对象，以及常见的 CSV 与 NDJSON 文件都可以直接放进来。咱们先仔细预览一遍，再决定是新建词库，还是与现有词库合并、补缺或彻底替换。"
       />
       <DialogBody className="space-y-4">
         {!parsed ? (
@@ -204,7 +204,7 @@ export function ImportDialog({
                 <UploadCloud className="size-7 text-gray-800" />
                 <div className="t-h-14">拖入文件，或点击选择</div>
                 <div className="t-label-12 text-gray-700">
-                  支持 .json / .csv / .tsv / .txt（NDJSON）：例如 AI 整理出的词表、ECDICT 词库、OALD 等词典导出的数据
+                  支持导入 .json / .csv / .tsv / .txt（NDJSON）格式的文件，比如让 AI 帮忙整理出的词表、ECDICT 词库，或是从 OALD 等词典里导出的数据。
                 </div>
                 <div className="t-label-12 flex items-center gap-3 pt-1 text-gray-700">
                   <span className="inline-flex items-center gap-1">
@@ -221,7 +221,7 @@ export function ImportDialog({
                   rows={8}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder='粘贴 JSON 数组，或 {"wordbook": ..., "entries": [...]} 文档…'
+                  placeholder='请在这里粘贴 JSON 数组，或者形如 {"wordbook": ..., "entries": [...]} 的完整文档……'
                   className="t-mono-13"
                 />
                 <Button variant="secondary" size="sm" onClick={() => parse(text, "pasted.json")} disabled={!text.trim()}>
@@ -277,7 +277,7 @@ export function ImportDialog({
                 {schemaOrigin === "doc"
                   ? "用文件自带的字段表"
                   : schemaOrigin === "current"
-                    ? "使用当前词库的字段表（未定义字段自动保留）"
+                    ? "沿用当前词库的字段表结构（如果导入数据里带有尚未定义的字段，也会为你妥善保留下来）"
                     : "根据数据自动识别字段类型，导入即可排版"}
               </div>
               {parsed.warnings.length ? (
@@ -324,8 +324,8 @@ export function ImportDialog({
               {target === "replace" ? (
                 <p className={cx("rounded-lg p-2.5 text-[12px]", replaceArmed ? "bg-red-700/10 text-red-900" : "bg-amber-700/10 text-amber-900")}>
                   {replaceArmed
-                    ? "请再点一次底部按钮确认。当前词库的全部学习记录会重置，导入文件自带的学习记录也不会保留。"
-                    : "替换会清空当前词库的学习记录。若只想补内容，请选「只补空缺内容」。"}
+                    ? "如果已经下定决心，请再点一次底部按钮确认吧。一旦执行，当前词库里的全部学习记录都会被重置，而且导入文件里自带的学习记录也不会保留下来哟。"
+                    : "选择替换模式会把当前词库辛苦攒下的学习记录一并清空。要是只想把缺失的字段填满，建议改选「只补空缺内容」会稳妥得多哦。"}
                 </p>
               ) : null}
               {target === "new" ? (

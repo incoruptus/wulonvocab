@@ -12,7 +12,7 @@ export default function SourcesSettingsPage() {
   const sources = useAppStore((s) => s.lookupSources);
   const addSource = useAppStore((s) => s.addLookupSource);
   return (
-    <SettingsShell title="检索数据源" desc="多个来源同时找词，结果分好组等你挑；开关与配置会随跨端同步，密钥只保存在本机。">
+    <SettingsShell title="检索数据源" desc="查一个词可以同时派多个数据源出去搜集情报，拿回来的结果会按来源分好组等你挑选。这里的开关和配置都会跟着跨端同步，至于 API 密钥则只会严密地锁在本机。">
       <div className="space-y-3">
         {sources.map((source) => (
           <SourceEditor key={source.id} source={source} removable={!["freedict", "localdict", "ai", "http"].includes(source.id)} />

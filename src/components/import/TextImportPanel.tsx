@@ -183,8 +183,7 @@ export function TextImportPanel({ onImported }: { onImported: (bookId: string) =
         <div className="min-w-0">
           <div className="t-h-16">粘贴单词列表</div>
           <p className="t-label-13 mt-0.5 text-gray-800">
-            用英文逗号<span className="mx-0.5 rounded bg-gray-100 px-1 font-mono text-[12px]">,</span>把小写单词串起来（换行也认）。
-            在备忘录里整理成行，再整段粘过来就好。
+            把想要背的小写单词串在一起就好了，就算中间带着换行也能准确识别。平时在备忘录里随手记下的单词，整段复制粘贴过来就可以啦。
           </p>
         </div>
       </div>
@@ -218,7 +217,7 @@ export function TextImportPanel({ onImported }: { onImported: (bookId: string) =
             ) : null}
           </>
         ) : (
-          <span className="t-label-12 text-gray-700">粘贴后自动统计与去重；中英文逗号、分号、换行都能混着来</span>
+          <span className="t-label-12 text-gray-700">粘贴进来之后会自动帮你统计数量并剔除重复项。不管是中文逗号、英文逗号、分号还是直接换行，把它们混在一起粘贴过来也能分得清清楚楚。</span>
         )}
       </div>
 
@@ -305,7 +304,7 @@ export function TextImportPanel({ onImported }: { onImported: (bookId: string) =
           {missingMatches.length ? (
             <SwitchRow
               label="未匹配的词也导入"
-              hint="生成只有单词的空词条并标记「待补充」，可回头用词典检索补齐"
+              hint="先快速生成只含单词词头的空词条，并贴上「待补充」的标记，等回头有空了再用词典检索把内容慢慢补齐就好了。"
               checked={includeMissing}
               onCheckedChange={setIncludeMissing}
             />

@@ -9,25 +9,25 @@ const GROUPS = [
   {
     label: "学习与内容",
     items: [
-      { href: "/settings/study", icon: GraduationCap, title: "学习", desc: "复习参数、选择题题型、直选键位与退出去向" },
-      { href: "/settings/quiz", icon: Library, title: "题库", desc: "官方公共题库、覆盖缺口与个人题库" },
-      { href: "/settings/sources", icon: Wifi, title: "检索数据源", desc: "在线词典、AI 与自定义接口" },
+      { href: "/settings/study", icon: GraduationCap, title: "学习", desc: "跨词库通用偏好、选择题键位与退出去向" },
+      { href: "/settings/quiz", icon: Library, title: "题库", desc: "官方公共题库、覆盖缺口与个人题库管理" },
+      { href: "/settings/sources", icon: Wifi, title: "检索数据源", desc: "在线词典、AI 服务与自定义接口" },
       { href: "/settings/dictionaries", icon: Database, title: "本地词库", desc: "内置离线词典与自行导入的数据集" },
     ],
   },
   {
     label: "账号与数据",
     items: [
-      { href: "/settings/sync", icon: RefreshCw, title: "跨端同步", desc: "GitHub 登录后自动对齐；也可导出同步包或面对面直传" },
-      { href: "/settings/identity", icon: GitFork, title: "GitHub 身份", desc: "头像、显示名与本机授权" },
-      { href: "/settings/data", icon: Archive, title: "备份与恢复", desc: "导出备份、恢复与清空数据" },
+      { href: "/settings/sync", icon: RefreshCw, title: "跨端同步", desc: "登录 GitHub 自动对齐，也支持导出同步包或面对面直传" },
+      { href: "/settings/identity", icon: GitFork, title: "GitHub 身份", desc: "公开头像、自定义显示名与本机授权状态" },
+      { href: "/settings/data", icon: Archive, title: "备份与恢复", desc: "导出完整账户备份、恢复历史或清理缓存" },
     ],
   },
   {
     label: "外观与关于",
     items: [
-      { href: "/settings/appearance", icon: Palette, title: "外观", desc: "主题与强调色（本机偏好）" },
-      { href: "/settings/about", icon: Info, title: "关于", desc: "版本、鸣谢与技术栈" },
+      { href: "/settings/appearance", icon: Palette, title: "外观", desc: "明暗主题与强调色（仅作为本机偏好保留）" },
+      { href: "/settings/about", icon: Info, title: "关于", desc: "版本信息、鸣谢名单与底层原理说明" },
     ],
   },
 ];
@@ -39,7 +39,7 @@ export default function SettingsPage() {
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 pb-24 pt-6 sm:px-6 sm:py-8">
         <div>
           <h1 className="t-h-24">我的</h1>
-          <p className="t-label-13 mt-1 text-gray-800">词库与设置保存在这台设备；登录 GitHub 后可在多台设备之间自动对齐。</p>
+          <p className="t-label-13 mt-1 text-gray-800">你的词库与设置都安稳地保存在这台设备上。随身随心，随时随地，登录 GitHub 后就能在多台设备之间自动对齐同一份进度啦。</p>
         </div>
 
         <ProfileHeader />

@@ -130,7 +130,7 @@ export const MARGIN_PRESETS: MarginPreset[] = [
     id: "bound",
     name: "装订友好",
     margin: { top: 15, right: 12, bottom: 15, left: 12, gutter: 5, mirror: true },
-    hint: "内侧额外留 5mm，双面镜像，胶装/铁圈装订不压字",
+    hint: "会在靠近书脊的内侧额外为你多留出 5mm 的呼吸空间，正反双面打印时还会自动镜像对称，这样拿去胶装或者打铁圈装订的时候，就绝对不会把里面的字给压住啦。",
   },
   {
     id: "saddle",

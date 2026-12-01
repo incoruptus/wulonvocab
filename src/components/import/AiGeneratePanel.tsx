@@ -160,8 +160,8 @@ export function AiGeneratePanel({
           <div className={variant === "hero" ? "t-h-20" : "t-h-16"}>AI 生成词库</div>
           <p className="t-label-13 mt-0.5 text-gray-800">
             {variant === "hero"
-              ? "说一句你想背什么词、想要哪些字段，AI 按 WulonVocab 规范生成，预览后一键入库。"
-              : "描述需求，AI 按 WulonVocab Skill 规范直接输出词库并一键导入；也可以把 Skill 文件交给外部 AI 走手动流程。"}
+              ? "告诉 AI 你最近想背什么主题的词、希望包含哪些字段，它就会严格按照 WulonVocab 的规范为你生成词表。等你在预览里检查满意了，一键就能收进词库里。"
+              : "只要把你的需求描述清楚，AI 就会顺着 WulonVocab Skill 规范直接端出一整套词库供你导入。当然，如果你更喜欢把 Skill 规范文件带去给外部的 AI Agent 手动生成，也是完全没问题的哟。"}
           </p>
         </div>
       </div>
@@ -169,8 +169,7 @@ export function AiGeneratePanel({
       {!configured ? (
         <div className="space-y-3">
           <div className="rounded-lg bg-amber-700/10 p-3 text-[13px] text-amber-900">
-            还没有接上 AI。到「我的 → 检索数据源」选一家服务商、贴上 Key（只保存在本机），就能在这里直接生成词库；
-            生成与词典检索共用同一份配置。
+            目前还没有接上 AI 服务呢。请先去「我的 → 检索数据源」里挑一家顺眼的服务商，把 API Key 贴进去（Key 只会安全地保存在本机，尽管放心哦），回来就能直接在这里召唤 AI 生成词库了。顺带一提，它和在线词典检索共用的是同一份配置哟。
           </div>
           <Link href="/settings/sources">
             <Button variant="secondary" size="sm">
@@ -186,7 +185,7 @@ export function AiGeneratePanel({
               value={request}
               onChange={(e) => setRequest(e.target.value)}
               disabled={running}
-              placeholder="描述词表需求：主题、数量、需要哪些字段…"
+              placeholder="请在这里描述你的词表需求吧，比如学习主题、大概的单词数量，以及希望包含哪些字段……"
             />
             <div className="flex flex-wrap items-center gap-1.5">
               {REQUEST_PRESETS.map((p) => (
@@ -234,7 +233,7 @@ export function AiGeneratePanel({
                 <Button variant="tertiary" size="sm" onClick={start}>
                   <Sparkles className="size-3.5" /> 重新生成
                 </Button>
-                <span className="t-label-12 text-gray-700">检查无误后导入；导入后仍可在工作区编辑每个词条</span>
+                <span className="t-label-12 text-gray-700">检查一遍觉得没问题的话，就可以正式导入啦。哪怕导入之后突然想改点什么，也随时能去词库工作区里对每个词条慢慢精修。</span>
               </div>
 
               <div className="max-h-72 space-y-1 overflow-y-auto rounded-lg bg-background-200 p-2 scroll-thin">

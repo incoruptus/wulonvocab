@@ -78,8 +78,7 @@ export default function SkillPage() {
             </Badge>
             <h1 className="t-h-32 mt-3">让 AI 替你整理词表</h1>
             <p className="t-copy-14 mt-2 max-w-2xl text-gray-900">
-              把 Skill 交给任意 AI（Kilo / Claude / ChatGPT / Cursor…），描述你的需求，AI 会输出符合 WulonVocab
-              规范的 JSON。导入本应用后自动排版，直接进入导出打印流程。
+              把这份 Skill 规范文件甩给你顺手的任何 AI Agent（无论是 Claude、ChatGPT、Cursor 还是 Kilo），跟它聊清楚你想背什么词，它就会乖乖按 WulonVocab 的标准吐出规整的 JSON 词表。导进应用里就会自动排好版面，随时都能送去导出打印啦。
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -101,11 +100,11 @@ export default function SkillPage() {
           <div className="t-h-16">使用流程</div>
           <ol className="space-y-3">
             {[
-              { t: "取得 Skill", d: "下载 SKILL.md（及 references / examples / scripts），放入 AI 的 skills 目录，或直接粘贴内容给 AI。" },
-              { t: "提出需求", d: "告诉 AI：主题、词数、考试范围、需要哪些字段（词族 / 搭配 / 真题例句…）。" },
-              { t: "拿到 JSON", d: "AI 输出完整 JSON 文件；可先用校验脚本检查（node validate.mjs 文件.json）。" },
-              { t: "导入 WulonVocab", d: "打开 WulonVocab → 导入 → 选择文件。字段自动识别，排版即刻完成。" },
-              { t: "导出成书", d: "进入导出工作室：选纸张（A4/B5/A5…）、双栏版式、封面与索引，导出矢量 PDF / 300DPI PNG，打印装订。" },
+              { t: "取得 Skill", d: "先把 SKILL.md（以及配套的 references / examples / scripts）下载下来，放进你所用 AI 工具的 skills 目录里，或者更简单一点，直接把里面的内容复制粘贴给 AI 看。" },
+              { t: "提出需求", d: "告诉 AI 你的具体要求：比如想背什么主题、大概多少个词、针对哪门考试，以及希望包含哪些字段（像是词族、常用搭配或是真题例句都可以提）。" },
+              { t: "拿到 JSON", d: "等 AI 输出完整的 JSON 文件后，如果想要万无一失，可以先在本地跑一下校验脚本（node validate.mjs 文件.json）帮忙把把关。" },
+              { t: "导入 WulonVocab", d: "打开 WulonVocab，走进「导入」页面选好刚才那份文件。里面的字段会被自动识别对号入座，眨眼间排版就准备妥当了。" },
+              { t: "导出成书", d: "最后一步就是走进导出工作室：挑好喜欢的纸张尺寸（A4 / B5 / A5 乃至 32 开）、打开双栏词典版式、配上封面与索引，一键导出矢量 PDF 或 300 DPI 的超清 PNG，拿去打印装订成册就好啦！" },
             ].map((step, i) => (
               <li key={i} className="flex gap-3">
                 <span className="t-mono-12 mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-gray-1000 text-background-100">
@@ -144,8 +143,7 @@ export default function SkillPage() {
         <Card className="space-y-3">
           <div className="t-h-16">JSON 结构速览</div>
           <p className="t-label-13 text-gray-800">
-            顶层 <code className="t-mono-13 rounded bg-gray-100 px-1">entries</code> 为词条数组；每条词条的{" "}
-            <code className="t-mono-13 rounded bg-gray-100 px-1">values</code> 按字段键组织。schema 可选，省略时应用会自动识别字段类型。
+            词条内容按字段键名整洁地组织在一起。外层的 schema 字段定义是可选的，就算省略不写，导入时应用也会聪明地自动识别出每个字段的类型。
           </p>
           <pre className="t-mono-13 max-h-96 overflow-auto rounded-lg bg-background-200 p-3 text-gray-900 scroll-thin">{SCHEMA_SNIPPET}</pre>
         </Card>
@@ -190,11 +188,11 @@ export default function SkillPage() {
             </div>
             <div className="flex flex-wrap gap-x-3 gap-y-1">
               <span className="t-label-13 w-32 shrink-0 font-medium">Cursor / Windsurf</span>
-              <span className="t-mono-12">把 SKILL.md 内容粘贴到项目的 rules 文件（如 <code className="rounded bg-gray-100 px-1">.cursor/rules/wulonvocab.mdc</code>）</span>
+              <span className="t-mono-12">把 SKILL.md 里的规范内容粘贴到你当前项目的 rules 规则文件中（比如 <code className="rounded bg-gray-100 px-1">.cursor/rules/wulonvocab.mdc</code>）。</span>
             </div>
             <div className="flex flex-wrap gap-x-3 gap-y-1">
               <span className="t-label-13 w-32 shrink-0 font-medium">ChatGPT / 通用</span>
-              <span className="t-mono-12">直接粘贴 SKILL.md + 提示词模板，要求输出完整 JSON</span>
+              <span className="t-mono-12">最省事的做法是直接把 SKILL.md 连同下方的提示词模板一起粘贴给 AI，叮嘱它直接输出完整的 JSON 文档就好了</span>
             </div>
           </div>
         </Card>

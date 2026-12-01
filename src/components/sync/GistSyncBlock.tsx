@@ -287,7 +287,7 @@ export function GistSyncBlock() {
 
         {!configured ? (
           <div className="rounded-lg bg-amber-700/10 p-2.5 t-label-12 text-amber-900">
-            还没配置同步空间：登录 GitHub 后可自动创建或认领，也可以在下方手工填写配对码与 Token。上传前会先用同步密钥加密。
+            目前还没有配置好同步空间呢。你可以登录 GitHub 让系统自动创建或认领，也可以在下方手动填写配对码与 Token。所有内容在上传前都会先用同步密钥严密加密。
           </div>
         ) : null}
 
@@ -296,13 +296,13 @@ export function GistSyncBlock() {
             <RefreshCw className="size-3.5" /> 立即同步
           </Button>
           <span className="t-label-12 text-gray-700">
-            {configured ? "手动拉取并推送一次；平时由自动同步负责。" : "配置完成后可手动同步。"}
+            {configured ? "点这里会立刻为你手动拉取并推送一次，平时交给自动同步在后台默默打理就好了。" : "配置完成后可手动同步。"}
           </span>
         </div>
       </Card>
 
       <Card className="space-y-4">
-        <CardTitle desc="账号密钥或手工配对码区分同一份加密空间；GitHub 授权负责读取与写入；仓库是实际存放位置。">同步空间</CardTitle>
+        <CardTitle desc="账号派生密钥或手工配对码负责锁定同一份加密空间，GitHub 授权负责跑腿读写，而 Gist 仓库则是密文实际落脚的地方。">同步空间</CardTitle>
 
         <div className={githubMode ? "space-y-4" : "grid gap-4 sm:grid-cols-2"}>
           <div className="space-y-1.5">
@@ -328,8 +328,8 @@ export function GistSyncBlock() {
                 <span className="t-label-13 font-medium text-gray-900">GitHub 登录授权</span>
                 <Badge variant={authReady ? "green" : "amber"} size="sm">{authReady ? "本机已授权" : "需要重新连接"}</Badge>
               </div>
-              <p className="t-label-12 text-gray-700">{authReady ? `@${auth?.login} 授权应用查找、认领或创建同步 Gist。用户令牌只留在本机凭据库。` : "本机授权已过期，请到 GitHub 身份页重新连接。"}</p>
-              <SwitchRow label="没有中转站时自动创建" hint="默认关闭；已有 Gist 会先只读核验并认领。" checked={gist?.allowCreate === true} onCheckedChange={(v) => void patchGist({ allowCreate: v })} />
+              <p className="t-label-12 text-gray-700">{authReady ? `@${auth?.login} 已授权应用查找、认领或创建专属的同步 Gist。你的用户令牌只会安分地留在本机凭据库里。` : "本机授权已过期，请到 GitHub 身份页重新连接。"}</p>
+              <SwitchRow label="没有中转站时自动创建" hint="这项开关默认是关着的。如果账号下已经有现成的同步 Gist，会先以只读方式核验并帮你认领回来。" checked={gist?.allowCreate === true} onCheckedChange={(v) => void patchGist({ allowCreate: v })} />
               {meta?.gistFallback ? <Button size="sm" variant="secondary" loading={preparing} onClick={() => void rollbackToManual()}><RotateCcw className="size-3.5" /> 恢复手工 Token 配置</Button> : null}
             </div>
           ) : (
@@ -344,7 +344,7 @@ export function GistSyncBlock() {
                 <Button size="sm" variant="secondary" disabled={!tokenDraft || tokenDraft === gist?.token} onClick={() => void patchGist({ token: tokenDraft.trim() }).then(() => toast.success("Token 已保存（只留在这台设备）"))}>保存</Button>
               </div>
               <div className="t-label-12 text-gray-700">
-                {gist?.gistId ? "Token 只留在这台设备，用于读写下方仓库。" : "第一次同步时，会在你的账号下创建 secret Gist。"}
+                {gist?.gistId ? "这串 Token 只会留在这台设备上，专门用来读写下方指定的仓库。" : "第一次执行同步的时候，会在你的 GitHub 账号下自动创建一个私密的 secret Gist。"}
               </div>
             </div>
           )}
@@ -375,29 +375,29 @@ export function GistSyncBlock() {
       </Card>
 
       <Card>
-        <SwitchRow label="自动同步" hint="打开应用 / 切回前台 / 恢复联网 / 每 30 分钟；除外观外的设置改动会立即同步并在云端确认" checked={Boolean(gist?.enabled)} onCheckedChange={(v) => void patchGist({ enabled: v })} />
+        <SwitchRow label="自动同步" hint="打开应用后、切回前台时、恢复联网时以及常驻每满 30 分钟都会自动触发同步。除此之外，外观以外的设置改动也会立即同步到云端确认哟。" checked={Boolean(gist?.enabled)} onCheckedChange={(v) => void patchGist({ enabled: v })} />
       </Card>
 
       <SyncGuideDialog open={guideOpen} onOpenChange={setGuideOpen} />
 
       <Dialog open={Boolean(migration)} onOpenChange={(v) => !v && setMigration(null)}>
-        <DialogHeader title={migration ? PLAN_TITLE[migration.plan.kind] : ""} desc="这一步只读取并验证现有 Gist，不会创建、修改或删除云端内容。" />
+        <DialogHeader title={migration ? PLAN_TITLE[migration.plan.kind] : ""} desc="这一步只会安静地读取并验证现有的 Gist，绝对不会创建、修改或删除你云端的任何内容。" />
         <DialogBody className="space-y-3">
           {migration?.plan.kind === "blocked" ? <p className="t-label-13 text-amber-900">{migration.plan.reason}</p> : null}
           {migration && migration.plan.kind !== "blocked" && migration.plan.kind !== "create-new" ? (
             <div className="space-y-1 t-label-13 text-gray-800">
               <p>目标仓库：<span className="font-mono">{migration.plan.targetGistId}</span></p>
               <p>远端内容：{migration.plan.remoteStats.books} 本词库 · {migration.plan.remoteStats.entries} 个词条</p>
-              <p>已用当前同步密钥成功解密。切换后会先做保守合并，再推送并核对写回内容。</p>
+              <p>已经用当前的同步密钥顺利解开密文啦！确认切换后会先做一次稳妥的保守合并，随后推送到云端并核对写回的内容。</p>
             </div>
           ) : null}
           {migration?.plan.kind === "create-new" ? (
             <>
-              <p className="t-label-13 text-gray-800">当前账号中没有找到可解密的中转站。只有打开下面的开关，确认后才会在首次同步时创建新的加密 Gist。</p>
-              <SwitchRow label="允许自动创建同步 Gist" hint="旧 Gist 与旧 Token 会保留，不会删除。" checked={migration.allowCreate} onCheckedChange={(allowCreate) => setMigration({ ...migration, allowCreate })} />
+              <p className="t-label-13 text-gray-800">在当前账号下找了一圈，还没有发现能用这把密钥解开的中转站呢。只有把下面的开关打开并确认，下次同步时才会为你创建一个全新的加密 Gist。</p>
+              <SwitchRow label="允许自动创建同步 Gist" hint="原有的旧 Gist 与旧 Token 都会完好地保留在原处，不会自作主张帮你删掉的。" checked={migration.allowCreate} onCheckedChange={(allowCreate) => setMigration({ ...migration, allowCreate })} />
             </>
           ) : null}
-          {meta?.gist?.token && !githubMode ? <p className="t-label-12 text-gray-700">切换前的手工 Token、中转站与 base 会保存在本机，可随时恢复。</p> : null}
+          {meta?.gist?.token && !githubMode ? <p className="t-label-12 text-gray-700">切换之前用过的手工 Token、中转站地址与基准快照都会留在本机备份好，什么时候想切回来都能随时恢复。</p> : null}
         </DialogBody>
         <DialogFooter>
           <Button variant="secondary" onClick={() => setMigration(null)}>取消</Button>
@@ -406,9 +406,9 @@ export function GistSyncBlock() {
       </Dialog>
 
       <Dialog open={Boolean(confirm)} onOpenChange={(v) => !v && setConfirm(null)}>
-        <DialogHeader title={confirm?.kind === "regen" ? "生成新的配对码？" : "重新创建同步仓库？"} desc={confirm?.kind === "regen" ? "其他设备需要用新码重新配对才能继续同步；旧内容不会丢。" : "会在你的 GitHub 上新建一个 Gist；旧的不会被删除，可自行清理。"} />
+        <DialogHeader title={confirm?.kind === "regen" ? "生成新的配对码？" : "重新创建同步仓库？"} desc={confirm?.kind === "regen" ? "换了新码之后，其他设备也需要用这串新配对码重新对一下暗号才能继续同步，之前已经存好的旧内容是不会丢的哟。" : "这样做会在你的 GitHub 账号上新建一个 Gist 中转站。老的那个依然留在你的账号里不会被删掉，之后有空可以自己去清理。"} />
         <DialogBody>
-          <p className="t-label-13 text-gray-800">{confirm?.kind === "regen" ? "确认后会生成一串新码并替换旧码；每台设备下次同步前需要粘贴新码。" : "确认后清除当前仓库连接，下次同步将在你的 GitHub 上创建新的 Gist。"}</p>
+          <p className="t-label-13 text-gray-800">{confirm?.kind === "regen" ? "确认之后就会生成一串全新的配对码并换下旧码。记得下次同步前，去你的其他设备上把这串新码粘贴进去哟。" : "确认之后会断开当前的仓库连接，等到下次同步时，就会在你的 GitHub 账号上重新创建一个新的 Gist 了。"}</p>
         </DialogBody>
         <DialogFooter>
           <Button variant="secondary" onClick={() => setConfirm(null)}>取消</Button>

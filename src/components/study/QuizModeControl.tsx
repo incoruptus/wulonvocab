@@ -53,7 +53,7 @@ export function QuizMixControls({
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className="t-label-13 font-medium text-gray-900">混搭比例</div>
-          <p className="t-label-12 mt-0.5 text-gray-700">按比例平滑轮转；某题缺数据时只回退该题，不改变其他题。</p>
+          <p className="t-label-12 mt-0.5 text-gray-700">系统会严格按你设好的比例平滑轮转出题。哪怕某道题因为缺少数据而临时退回自评，也只是这一道题单独退回而已，完全不会打乱后面其他题型的出场安排。</p>
         </div>
         <Button
           size="sm"
@@ -69,7 +69,7 @@ export function QuizMixControls({
         <WeightSlider label="选择题" value={families.choice} total={familyTotal} disabled={disabled} onChange={(v) => setFamily("choice", v)} />
         <WeightSlider label="Cloze" value={families.cloze} total={familyTotal} disabled={disabled} onChange={(v) => setFamily("cloze", v)} />
       </div>
-      {!familyTotal ? <p className="t-label-12 text-amber-900">当前没有启用任何大题，实际会全部使用熟悉度自评。</p> : null}
+      {!familyTotal ? <p className="t-label-12 text-amber-900">目前还没有勾选启用任何一种大题型呢，所以实际练习时会全部采用最基础的熟悉度自评来陪你背词。</p> : null}
       <div className="border-t border-gray-300 pt-3.5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="t-label-13 font-medium text-gray-900">选择题内部比例</div>
@@ -81,7 +81,7 @@ export function QuizMixControls({
           <WeightSlider label="看中文释义选英文词" value={kinds.zh2word} total={kindTotal} disabled={disabled} onChange={(v) => setKind("zh2word", v)} />
           <WeightSlider label="看词选中文释义" value={kinds.word2zh} total={kindTotal} disabled={disabled} onChange={(v) => setKind("word2zh", v)} />
         </div>
-        {!kindTotal && families.choice > 0 ? <p className="t-label-12 mt-2 text-amber-900">选择题子型权重均为 0，实际会使用当前阶段可用的子型。</p> : null}
+        {!kindTotal && families.choice > 0 ? <p className="t-label-12 mt-2 text-amber-900">四个选择题子型的权重目前全被调成了 0，实际出题时就会自动借用当前阶段能用的子型来顶上啦。</p> : null}
       </div>
     </div>
   );
@@ -119,10 +119,10 @@ export function QuizModeControl({
         className="max-sm:grid max-sm:grid-cols-2"
       />
       <p className="t-label-12 leading-5 text-gray-700">
-        {cfg.quizMode === "flip" ? "先回忆，再翻面对照评级，不受其他题型开关影响。" : null}
-        {cfg.quizMode === "choice" ? "使用四个选择题子型，限时四选一；选项不足时回退自评。" : null}
-        {cfg.quizMode === "cloze" ? "独立使用例句挖空；新词仍走三步引入，缺例句时可回退自评。" : null}
-        {cfg.quizMode === "mix" ? "三类大题与四个选择题子型都可调比例，按本场题序平滑轮转。" : null}
+        {cfg.quizMode === "flip" ? "先在脑海里回想一遍，再翻开背面核对评级，纯粹又直接，不会受到下面其他题型开关的干扰。" : null}
+        {cfg.quizMode === "choice" ? "启用四个选择题子型来进行限时四选一挑战，遇到选项凑不够的词条时会自动退回熟悉度自评。" : null}
+        {cfg.quizMode === "cloze" ? "专门通过例句挖空来考察语境掌握度。新词依然会先走三步引入流程，遇到没有例句的词条时则会退回自评模式。" : null}
+        {cfg.quizMode === "mix" ? "三大类题型以及四个选择题子型都能由你自由调配比重，在这场练习里按照题序平滑地轮流登场。" : null}
       </p>
       {cfg.quizMode === "mix" ? <QuizMixControls cfg={cfg} disabled={disabled} onChange={onChange} /> : null}
     </div>

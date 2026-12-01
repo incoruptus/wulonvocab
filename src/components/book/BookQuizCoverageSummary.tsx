@@ -60,7 +60,7 @@ export function BookQuizCoverageSummary({ book }: { book: Wordbook }) {
       <div>
         <p className="t-label-13 font-medium text-gray-900">公共覆盖{loading ? "正在计算…" : unknown ? "暂无法完整计算" : ` ${summary.coveragePercent}%`}</p>
         <p className="t-label-12 mt-1 text-gray-700">
-          {unknown ? "读取失败或公共源停用时不会误报缺题。" : `${summary.missing} 个子型缺失，${summary.uncertain} 个待确认，${summary.toGenerate} 个可直接补题。`}
+          {unknown ? "读取失败或公共源停用时不会误报缺题。" : `目前还有 ${summary.missing} 个子型缺题，${summary.uncertain} 个子型尚待确认，另有 ${summary.toGenerate} 个子型已经就绪、可以直接补题啦。`}
         </p>
       </div>
       <Link href={`/settings/quiz?book=${encodeURIComponent(book.id)}`} className="t-label-13 text-blue-900 hover:underline">查看覆盖缺口</Link>

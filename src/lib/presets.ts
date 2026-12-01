@@ -172,31 +172,31 @@ export const SCHEMA_PRESETS: SchemaPreset[] = [
   {
     id: "oxford",
     name: "牛津词典风",
-    description: "音标 + 词性释义 + 词族 + 词性变换 + 搭配 + 联想 + 情景标签，接近纸本词典的完整结构",
+    description: "把音标、词性释义、词族、词形变换、常用搭配、记忆联想与情景标签一网打尽，为你还原接近纸质大词典的端正结构",
     build: () => buildSchema(OXFORD_SEEDS, "oxford"),
   },
   {
     id: "minimal",
     name: "极简记忆卡",
-    description: "只保留释义与情景标签，版面清爽，适合快速记忆与自测",
+    description: "只留下最核心的释义与情景标签，版面清爽利落，非常适合用来快速扫读与翻卡自测",
     build: () => buildSchema(MINIMAL_SEEDS, "minimal"),
   },
   {
     id: "exam",
     name: "考试冲刺",
-    description: "突出考点释义、高频搭配与易错提醒，面向四六级 / 考研 / 雅思托福",
+    description: "重点突出考点释义、高频搭配与易错点提醒，专门为四六级、考研以及雅思托福备考量身打造",
     build: () => buildSchema(EXAM_SEEDS, "exam"),
   },
   {
     id: "reading",
     name: "深度阅读",
-    description: "语境例句 + 近义辨析表 + 阅读笔记，面向精读与写作积累",
+    description: "融合了语境例句、近义词辨析表格与长篇阅读笔记，适合在精读外刊与积累写作素材时细细打磨",
     build: () => buildSchema(READING_SEEDS, "reading"),
   },
   {
     id: "blank",
     name: "空白自定义",
-    description: "从零开始，自行添加任意字段",
+    description: "在一张白纸上从零开始，想要什么字段都由你亲手挑选拼装",
     build: () => ({ version: 1, presetId: "blank", sections: [] }),
   },
 ];

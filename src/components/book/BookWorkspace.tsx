@@ -226,7 +226,7 @@ export function BookWorkspace() {
     setSelectedId(target.id);
     exitSelect();
     toast.success(`已合并 ${selectedInOrder.length} 个词条到「${target.headword}」`, {
-      description: "字段与标签取并集；按 Ctrl+Z 可撤销",
+      description: "字段与标签会自动取并集汇合在一起，按 Ctrl+Z 可以随时撤销这次合并。",
     });
   };
 
@@ -438,7 +438,7 @@ export function BookWorkspace() {
               <EmptyState
                 icon={<Wand2 className="size-4" />}
                 title={book.entries.length ? "从左边挑一个词，开始写" : "先写你的第一个词"}
-                desc="用「添加并匹配」查词典并直接入库，也可以手动新建；整批词表从「导入」写入。"
+                desc="这里目前还是空空如也的状态呢。你可以点「添加并匹配」查词典直接入库，也可以亲手新建词条。要是手里已经攒了一大批现成的词表，直接走「导入」通道会省事很多哦。"
                 action={
                   <div className="flex flex-wrap justify-center gap-2">
                     <Button size="sm" onClick={() => openAddLookup()}>
@@ -507,7 +507,7 @@ export function BookWorkspace() {
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogHeader
           title="删除词库"
-          desc={`「${book.name}」包含 ${book.entries.length} 个词条，删除后不可恢复。建议先导出 JSON 备份。`}
+          desc={`「${book.name}」里面整整齐齐装着 ${book.entries.length} 个词条，一旦删掉就是神也无法挽回的程度了。在按下确认之前，先导出一份 JSON 备份会比较安心哟。`}
         />
         <DialogFooter>
           <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
@@ -532,7 +532,7 @@ export function BookWorkspace() {
           title={`删除 ${pendingDelete?.length ?? 0} 个词条？`}
           desc={
             pendingDelete?.some((id) => Boolean(book.entries.find((e) => e.id === id)?.srs))
-              ? "其中有词条已带学习记录，删除后将一并移除；删除后 6 秒内可撤销。"
+              ? "选中的词条里有几个已经带着你的学习记录了。删掉的话，这些努力的痕迹也会跟着一起消失……不过要是一时手滑，删掉后的 6 秒内点一下撤销还来得及抢救回来。"
               : "删除后 6 秒内可撤销。"
           }
         />
@@ -557,7 +557,7 @@ export function BookWorkspace() {
       <Dialog open={pendingResetStatus} onOpenChange={setPendingResetStatus}>
         <DialogHeader
           title="清除所选词条的学习进度？"
-          desc="其中部分词条已有学习记录。设为「未学」会同时清掉复习安排（历史保留在每日统计中），此操作可用「撤销」恢复。"
+          desc="这里面有一部分词条已经带着学习记录了。把它们设为「未学」之后，现有的复习安排会一并清空，只把历史痕迹留在每日统计里。万一做完决定又后悔了，点一下「撤销」就可以恢复原状。"
         />
         <DialogFooter>
           <Button variant="secondary" onClick={() => setPendingResetStatus(false)}>
@@ -591,7 +591,7 @@ export function BookWorkspace() {
 
       {/* 批量标签 */}
       <Dialog open={tagOpen} onOpenChange={setTagOpen}>
-        <DialogHeader title="批量标签" desc="输入一个或多个标签（用逗号 / 空格分隔），应用到所选词条。" />
+        <DialogHeader title="批量标签" desc="请输入一个或多个标签吧，中间用逗号或空格隔开就好了。确认之后，选中的词条就会整整齐齐地戴上这些新标签。" />
         <DialogBody className="space-y-3">
           <SegmentedControl
             value={tagMode}
@@ -639,7 +639,7 @@ export function BookWorkspace() {
           title={`合并 ${selectedInOrder.length} 个词条？`}
           desc={
             selectedInOrder.length
-              ? `字段与标签取并集，合并到列表中靠前的「${selectedInOrder[0].headword}」；其余 ${selectedInOrder.length - 1} 个会被删除。合并可 Ctrl+Z 撤销。`
+              ? `选中的词条会把字段和标签取个并集，全部汇入列表里排在最前面的「${selectedInOrder[0].headword}」身上，至于剩下的 ${selectedInOrder.length - 1} 个分身则会功成身退。要是合并完觉得不太满意，按一下 Ctrl+Z 就可以撤回来。`
               : ""
           }
         />
@@ -681,7 +681,7 @@ function PreviewPanel({ book, entry, onClose }: { book: NonNullable<ReturnType<t
       <div className="min-h-0 flex-1 overflow-y-auto p-4 scroll-thin">
         <EntryPreviewCard book={book} entry={entry} className="mx-auto max-w-[300px]" />
         <p className="t-label-12 mt-3 text-center text-gray-700">
-          纸张、字号、强调色等可在导出工作室中调整
+          纸张尺寸、字号大小还有强调色这些排版细节，请去导出工作室里慢慢挑选和调整吧。
         </p>
       </div>
     </aside>

@@ -123,7 +123,7 @@ export function GitHubIdentitySection() {
   const tokenExpired = Boolean(localAuth?.tokens.expiresAt && localAuth.tokens.expiresAt <= checkedAt + 60_000);
 
   return (
-    <SettingsShell title="GitHub 身份" desc="连接后可用于贡献署名，并授权应用自动创建或认领同步 Gist。显示名可以修改，GitHub 数字 ID 与登录名只能来自验证后的账号。">
+    <SettingsShell title="GitHub 身份" desc="连接 GitHub 之后，既能用来为未来的公共题库贡献署名，也能授权应用自动为你创建或认领加密同步 Gist。这里的显示名可以随心修改，至于 GitHub 数字 ID 与登录名则只能来自官方验证后的账号资料。">
       <Card className="space-y-4">
         {identity ? (
           <div className="flex flex-col items-center gap-3 py-2 text-center" data-testid="github-profile">
@@ -140,7 +140,7 @@ export function GitHubIdentitySection() {
             <Badge variant={!localAuth ? "gray" : tokenExpired ? "amber" : "green"}>
               {!localAuth ? "资料已同步 · 本机未授权" : tokenExpired ? "本机授权已过期" : "本机已授权"}
             </Badge>
-            <p className="t-label-12 max-w-[52ch] text-gray-700">显示名用于贡献署名；GitHub 登录不授予本地管理员权限。</p>
+            <p className="t-label-12 max-w-[52ch] text-gray-700">自定义显示名专门用于公共题库投稿时的署名，登录 GitHub 本身并不会直接赋予本地管理员权限哟。</p>
           </div>
         ) : null}
 
@@ -160,9 +160,9 @@ export function GitHubIdentitySection() {
             <p className="t-label-12 text-gray-700">
               {localAuth
                 ? tokenExpired
-                  ? "本机授权已过期，下次同步前会自动刷新；刷新失败时请重新连接 GitHub。"
-                  : "这台设备已保存授权，同步时会用它读取或写入 Gist；令牌不会随同步传播。"
-                : "这里只同步了 GitHub 公开资料；要在本机自动同步，需要在这台设备连接一次 GitHub。"}
+                  ? "本机授权已经过期了，下次同步前会自动尝试刷新。万一刷新失败，请重新连接一次 GitHub 吧。"
+                  : "这台设备已经存好了授权凭据，同步时会用它来读取或写入你的 Gist。请放心，访问令牌绝对不会跟着同步四处传播。"
+                : "这里展示的只是随设置同步过来的 GitHub 公开资料。要想在这台设备上开启自动同步，还需要在本机亲自连接一次 GitHub 哟。"}
             </p>
             <div className="flex flex-wrap gap-2">
               {configured ? <Button variant="secondary" disabled={busy} onClick={() => void startConnection()}>{busy ? "连接中…" : "重新连接 GitHub"}</Button> : null}
@@ -173,7 +173,7 @@ export function GitHubIdentitySection() {
           <EmptyState
             icon={<GitFork className="size-4" />}
             title="连接 GitHub"
-            desc={configured === false ? "GitHub 授权与令牌交换服务尚未配置。当前仍可下载贡献包，应用不会伪装成已连接。" : "连接后只同步公开身份资料；访问令牌与刷新令牌仅保存在这台设备。"}
+            desc={configured === false ? "外部的 GitHub 授权应用与令牌交换服务目前尚未配置完成。眼下依然可以生成并下载贡献包，不过应用绝对不会假装自己已经连上了。" : "连接成功后，只有公开的身份资料会随设置同步，而真正核心的访问令牌与刷新令牌只会锁在这台设备本地。"}
             action={
               <Button disabled={busy || configured === null || configured === false} onClick={() => void startConnection()}>
                 <GitFork className="size-4" /> {busy ? "连接中…" : "连接 GitHub"}
@@ -185,15 +185,15 @@ export function GitHubIdentitySection() {
 
       <Card className="space-y-2">
         <h2 className="t-h-16">登录与同步</h2>
-        <p className="t-label-13 text-gray-800">连接后，跨端同步页会先只读检查现有同步 Gist，再在你确认后切换。旧 Gist 与旧 Token 不会自动删除，学习数据不会重置。</p>
-        <p className="t-label-13 text-gray-800">新设备登录 GitHub 后会优先用账号派生密钥自动认领同一份加密工作区；手工配对码仅作为回退。自动迁移会先验证旧数据可解密，再切换同步入口。</p>
+        <p className="t-label-13 text-gray-800">连接完成后，跨端同步页会先以只读方式帮你检查现有的同步 Gist，等你亲自确认后才会切换过去。原有的旧 Gist 和旧 Token 都不会被自动删掉，学习数据也绝对不会重置，尽管放心哦。</p>
+        <p className="t-label-13 text-gray-800">新设备登录同一个 GitHub 账号后，会优先用账号派生出的密钥自动认领同一份加密工作区，手工配对码只作为备用的回退方案。自动迁移前都会先确认旧数据能够顺利解密，然后才会稳妥地切换同步入口。</p>
       </Card>
 
       <Card className="space-y-2">
         <h2 className="t-h-16">身份与令牌边界</h2>
-        <p className="t-label-13 text-gray-800">网页授权使用随机 state 与 S256 PKCE。Client Secret 只由极轻令牌交换服务保管，浏览器不读取，也不写入同步包、备份或公共题包。</p>
-        <p className="t-label-13 text-gray-800">访问令牌与刷新令牌保存在独立本机凭据库。应用只直接请求 GitHub 公开资料，不在学习过程中查询 Issue 或 PR。</p>
-        <p className="t-label-13 text-gray-800">逐题上传与公共状态回传仍未开放。公共仓库与 CODEOWNERS 仍决定真实管理权限。</p>
+        <p className="t-label-13 text-gray-800">网页授权全程采用随机 state 与 S256 PKCE 保护。Client Secret 只由极轻量的令牌交换服务保管，浏览器既不会读取，也绝不会把它写进同步包、备份文件或公共题包里。</p>
+        <p className="t-label-13 text-gray-800">访问令牌与刷新令牌都单独存放在本机的独立凭据库中。应用只会直接向 GitHub 请求你的公开身份资料，在日常学习过程中绝对不会去偷偷查询 Issue 或 PR。</p>
+        <p className="t-label-13 text-gray-800">逐题直接上传与公开审核状态回传目前尚未开放。真实的审核与管理权限，依然由公共仓库及其 CODEOWNERS 规则说了算。</p>
       </Card>
     </SettingsShell>
   );
@@ -204,7 +204,7 @@ function DisplayNameEditor({ value, busy, onSave }: { value: string; busy: boole
   const [draft, setDraft] = useState(value);
   const next = draft.trim();
   return (
-    <Field label="显示名" htmlFor="github-display-name" hint="随应用设置同步，并用于未来的公共贡献署名；不是身份验证凭据。">
+    <Field label="显示名" htmlFor="github-display-name" hint="这项公开资料会跟着应用设置一起跨端同步，并在将来用于公共题库贡献署名，它本身并不是身份验证凭据哟。">
       <div id="github-display-name-control" className="flex flex-wrap gap-2">
         <Input id="github-display-name" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={80} className="min-w-0 flex-1" />
         <Button variant="secondary" disabled={busy || !next || next === value} onClick={() => onSave(next)}>保存显示名</Button>

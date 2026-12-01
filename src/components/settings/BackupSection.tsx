@@ -90,17 +90,17 @@ export function BackupSection() {
           </Button>
         </div>
         <p className="t-label-12 text-gray-700">
-          完整备份包含词库与学习进度、个人题库、复习日志、已保存视图、AI 候选与任务、AI 管家会话、题目纠错报告和本地词典正文。恢复会替换这些数据，建议先导出当前备份。
+          词库与学习进度、个人题库、复习日志、已保存视图、AI 候选与任务、AI 管家会话、题目纠错报告以及本地词典正文，全都整整齐齐地装进完整备份里了。不过恢复数据的时候会把现有的内容全部替换掉，动手之前，请务必先把当前的备份导出一份哟。
         </p>
         <p className="t-label-12 text-gray-700">
-          API Key、自定义请求头和 GitHub 令牌不会进入备份，换机后需重新填写或授权。完整备份未加密且包含同步配对码，请妥善保管。旧版 JSON 备份仍可恢复，但只有当时已包含的主账户数据。
+          API Key、自定义请求头和 GitHub 令牌是绝对不会放进备份里的，换了新设备也请重新填写或授权一下吧。另外，完整备份没有加密，里面还揣着你的同步配对码，随手乱丢的话可不行呀，请一定要妥善保管。至于旧版 JSON 备份虽然也能恢复，但里面就只有当年存下的主账户数据而已哟。
         </p>
       </Card>
 
       <Card className="space-y-3">
         <div className="t-h-16">本机复习日志</div>
         <p className="t-label-12 text-gray-700">
-          记录每次评分、题型、用时与撤销补偿，用来观察学习过程。它已包含在完整备份中，也可单独导出；本机主动清空会同步到其他设备。
+          每次评分、题型、用时还有撤销补偿，都像这样诚实地记录下来了，是用来观察你学习过程的重要证据呢。它已经包含在完整备份里，当然也可以单独导出。不过一旦在本机主动清空，其他设备也会跟着一起清空……按下之前请稍微犹豫一下吧。
         </p>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -128,7 +128,7 @@ export function BackupSection() {
 
       <Card className="space-y-3">
         <div className="t-h-16">AI 与题库本机数据</div>
-        <p className="t-label-12 text-gray-700">AI 候选、生成任务、请求用量与预算已包含在完整备份中。Cloze 补句、检索结果与公共题库分片属于可重建缓存，不进入备份；下方清理不会删除已确认入库的个人题。</p>
+        <p className="t-label-12 text-gray-700">AI 候选、生成任务、请求用量与预算，都已经稳妥地包含在完整备份中了。至于 Cloze 补句、检索结果和公共题库分片，反正是随时都能重新生成的缓存，就不带它们进备份啦。点下面的清理也完全不会伤到已经确认入库的个人题，请放心地动手吧。</p>
         <Button
           variant="tertiary"
           onClick={async () => {
@@ -143,7 +143,7 @@ export function BackupSection() {
       <Dialog open={logClearOpen} onOpenChange={setLogClearOpen}>
         <DialogHeader
           title="清理本机复习日志"
-          desc={`当前有 ${logCount ?? 0} 条记录。清理不会改变词条、复习安排或每日统计。`}
+          desc={`目前已经积攒了 ${logCount ?? 0} 条记录，是路过的风看了都会称赞的程度呢。就算把它们清理掉，你的词条、复习安排和每日统计也丝毫不会受到影响，今天也请继续安心学习吧。`}
         />
         <DialogFooter>
           <Button variant="secondary" onClick={() => setLogClearOpen(false)}>
@@ -164,7 +164,7 @@ export function BackupSection() {
       </Dialog>
 
       <Dialog open={clearOpen} onOpenChange={setClearOpen}>
-        <DialogHeader title="清空所有数据" desc="将删除全部词库、设置与本地词库缓存，且不可恢复。建议先导出备份。" />
+        <DialogHeader title="清空所有数据" desc="按下这个的话，全部词库、设置与本地词典缓存都会瞬间消失，而且是神也无法恢复的程度……什么啊，真的要从零开始吗？如果已经下定决心的话，请一定先导出一份备份，然后再决绝地按下确认吧。" />
         <DialogFooter>
           <Button variant="secondary" onClick={() => setClearOpen(false)}>
             取消

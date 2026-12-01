@@ -193,7 +193,7 @@ export function QuizCoverageDashboard({
   };
 
   if (!books.length) {
-    return <Card><EmptyState title="还没有可检查的词库" desc="先创建一个词库，再查看它与公共选择题题库的覆盖差距。" action={<Link href="/books" className="text-blue-900 hover:underline">前往词库</Link>} /></Card>;
+    return <Card><EmptyState title="还没有可检查的词库" desc="先去创建一本词库，回来就能一眼看清它和公共选择题题库之间还有多少覆盖缺口啦。" action={<Link href="/books" className="text-blue-900 hover:underline">前往词库</Link>} /></Card>;
   }
 
   return (
@@ -248,7 +248,7 @@ export function QuizCoverageDashboard({
         >
           <span className="min-w-0 flex-1">
             <span className="t-label-13 block font-medium text-gray-900">管理公共题库来源</span>
-            <span className="t-label-12 mt-0.5 block text-gray-700">官方、自定义或停用公共读取，不影响个人题。</span>
+            <span className="t-label-12 mt-0.5 block text-gray-700">无论你是选用官方源、自定义源还是暂时停用公共题库读取，都不会影响到你自己的个人题库。</span>
           </span>
           <ChevronDown className={cx("size-4 shrink-0 text-gray-700 transition-transform", sourceOpen && "rotate-180")} />
         </button>
@@ -293,7 +293,7 @@ export function QuizCoverageDashboard({
 
         {loading && !snapshot ? <p className="t-label-13 text-gray-800">正在读取公共题库并计算覆盖…</p> : null}
         {!groupedRows.length ? (
-          <EmptyState title="没有符合筛选的题目" desc="换一个覆盖状态或子型看看。公共源读取失败时不会显示真实缺题。" />
+          <EmptyState title="没有符合筛选的题目" desc="换一个覆盖状态或者题型子型再看看吧。当公共题库源读取失败的时候，系统只会诚实显示暂不可用，不会瞎报成真实缺题来吓唬你的。" />
         ) : (
           <>
             <Card className="hidden overflow-hidden p-0 lg:block" data-coverage-list>

@@ -82,7 +82,7 @@ export function QuizWorkspace({ defaultView = "coverage", showIntro = true }: { 
       {showIntro ? (
         <section>
           <h2 className="t-h-20">题库</h2>
-          <p className="t-label-13 mt-1 max-w-[68ch] text-gray-800">题库独立于词库，跟着你走。取题时个人题优先，缺失时回落到官方公共题库；大多数情况启用官方题库就够了，个人题库只在想补充或覆盖公共题时才需要。</p>
+          <p className="t-label-13 mt-1 max-w-[68ch] text-gray-800">题库独立于词库之外，始终跟着你的账户走。抽题时默认个人题优先，缺失的部分再由官方公共题库补上。大多数日常学习只要开着官方公共题库就足够用了，个人题库只在你想自己动手补题、或者想覆盖掉某道公共题时才需要出马。</p>
         </section>
       ) : null}
 
@@ -156,13 +156,13 @@ export function QuizWorkspace({ defaultView = "coverage", showIntro = true }: { 
               ) : null}
             </>
           ) : (
-            <Card><EmptyState title="还没有个人题库" desc="新建一个题库开始整理选择题，旧词库内的个人题会在载入时自动迁移。" action={<Button size="sm" onClick={() => setCreateOpen(true)}>新建题库</Button>} /></Card>
+            <Card><EmptyState title="还没有个人题库" desc="新建一个个人题库来整理你的专属选择题吧。以前旧版词库里自带的个人题，在载入时都会自动为你平滑迁移过来。" action={<Button size="sm" onClick={() => setCreateOpen(true)}>新建题库</Button>} /></Card>
           )}
         </>
       ) : null}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen} widthClass="max-w-md" mobileFull>
-        <DialogHeader title="新建个人题库" desc="题库创建后归你所有，可在任意词库的工作区关联使用。" />
+        <DialogHeader title="新建个人题库" desc="个人题库创建之后就完全归你所有啦，去任何一本词库的工作区里都能随时关联引用它。" />
         <DialogBody><Field label="题库名称"><Input autoFocus value={newName} onChange={(event) => setNewName(event.target.value)} maxLength={40} placeholder="例如：我的四级选择题" /></Field></DialogBody>
         <DialogFooter>
           <Button variant="secondary" onClick={() => setCreateOpen(false)}>取消</Button>
@@ -177,8 +177,8 @@ export function QuizWorkspace({ defaultView = "coverage", showIntro = true }: { 
       </Dialog>
 
       <Dialog open={Boolean(deleting)} onOpenChange={(open) => { if (!open) setDeleting(null); }} widthClass="max-w-md" mobileFull>
-        <DialogHeader title="删除个人题库" desc={`将删除「${deleting?.name ?? ""}」及其 ${deleting?.questions.length ?? 0} 道题，并解除所有词库引用。此操作可撤销。`} />
-        <DialogBody><p className="t-label-13 leading-6 text-gray-800">词条与学习进度不会受影响。若只是不想让某个词库使用，请在词库的题库页切换引用。</p></DialogBody>
+        <DialogHeader title="删除个人题库" desc={`即将删除「${deleting?.name ?? ""}」以及里面的 ${deleting?.questions.length ?? 0} 道题目，同时解除所有词库对它的引用。如果是一时手滑，删掉之后还可以点撤销找回来哟。`} />
+        <DialogBody><p className="t-label-13 leading-6 text-gray-800">删掉题库并不会影响你的词条内容和学习进度。如果只是不想让某本词库继续用它，去那本词库的题库页里切换一下引用就好了，不必把整个题库都删掉哦。</p></DialogBody>
         <DialogFooter>
           <Button variant="secondary" onClick={() => setDeleting(null)}>取消</Button>
           <Button variant="error" onClick={() => {

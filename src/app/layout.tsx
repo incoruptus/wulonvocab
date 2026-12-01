@@ -16,8 +16,8 @@ export const metadata: Metadata = {
     default: "WulonVocab · 乌龙单词",
     template: "%s · WulonVocab",
   },
-    description:
-      "你攒下的词，值得被认真对待。字段自由组合、一键导入、A4/B5/A5 打印装订成书。",
+  description:
+    "随身随心，随时随地。WulonVocab 是住在浏览器里的私人英语词库。字段结构由你自由定义，复习时机交给算法安排，攒够了词还能体面地排版打印成纸质书呢。",
 };
 
 const themeScript = `

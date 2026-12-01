@@ -62,7 +62,7 @@ export function ExportPresetDialog({
     >
       <DialogHeader
         title="导出预设"
-        desc="把调好的一版排版存下来：纸张、栏数、主题与全部选项。换词库时一键套用，预设会跟着跨端同步。"
+        desc="把你精心调好的一整套版式存成预设吧，纸张尺寸、分栏数、主题风格还有全部细节选项都会一并记下来。以后换了别的词库也能一键套用，而且预设还会跟着跨端同步走哟。"
       />
       <DialogBody className="space-y-3">
         {deleted ? (
@@ -84,7 +84,7 @@ export function ExportPresetDialog({
           </div>
         ) : null}
         {sorted.length === 0 ? (
-          <p className="t-label-13 text-gray-800">还没有预设。在工作室里调好一版，点下面「保存当前设置」。</p>
+          <p className="t-label-13 text-gray-800">这里目前还没有存过任何排版预设呢。先去工作室里调出一版你看着最顺眼的样式，再点下面的「保存当前设置」把它留住吧。</p>
         ) : (
           <ul className="space-y-1.5">
             {sorted.map((p) => (

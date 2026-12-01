@@ -36,7 +36,7 @@ export default function ImportPage() {
         <div>
           <h1 className="t-h-24">导入词表</h1>
           <p className="t-copy-14 mt-2 max-w-2xl text-gray-900">
-            批量粘贴、文档图片、JSON / CSV，或交给 AI 生成。所有入口都先预览，再决定放进哪个词库。
+            无论是批量粘贴、文档与图片、JSON 与 CSV 表格，还是直接喊 AI 现场生成，所有来源的数据都会先在这里整整齐齐地展开预览，确认顺眼之后再由你决定放进哪本词库。
           </p>
         </div>
 
@@ -56,7 +56,7 @@ export default function ImportPage() {
             </span>
             <div className="t-h-16 mt-3">WulonVocab JSON</div>
             <p className="t-label-13 mt-1.5 flex-1 text-gray-800">
-              标准格式 {"{ wordbook, schema, entries }"}；schema 可以省略，结构会自动推断。词条数组、NDJSON、「单词 → 内容」字典也认。
+              即使省去 schema 字段定义也没关系，系统会自动为你推断出合适的结构。哪怕手头只有纯粹的词条数组、NDJSON，或者是「单词对应内容」的字典格式，交给它都可以顺利解析出来哟。
             </p>
             <Button variant="secondary" size="sm" className="mt-3 self-start" onClick={() => setOpen(true)}>
               <Upload className="size-3.5" /> 选择文件
@@ -68,7 +68,7 @@ export default function ImportPage() {
             </span>
             <div className="t-h-16 mt-3">ECDICT / OALD / 通用 CSV</div>
             <p className="t-label-13 mt-1.5 flex-1 text-gray-800">
-              音标、释义、词形变化、考纲标签都能自动对上号，从 ECDICT 到随手整理的表格都行。
+              音标、释义、词形变化还有考纲标签都会自动对号入座。小到平时随手整理的表格，大到像 ECDICT 这样完整的开源词库，拿过来就能直接识别。
             </p>
             <Button variant="secondary" size="sm" className="mt-3 self-start" onClick={() => setOpen(true)}>
               <Upload className="size-3.5" /> 选择文件
@@ -81,7 +81,7 @@ export default function ImportPage() {
         </div>
 
         <p className="t-label-12 text-center text-gray-700">
-          解析默认在本机完成；只有你主动启用在线词典或 AI 时，才会联网。
+          所有解析工作默认都在本机安静完成。除非你主动开启了在线词典或 AI 功能，否则它绝对不会悄悄联网，请尽管放心哦。
         </p>
       </main>
 

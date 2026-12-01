@@ -237,7 +237,7 @@ export function EntryList(props: EntryListProps) {
                       ))}
                     </div>
                   ) : (
-                    <div className="rounded-lg bg-background-200 px-3 py-2.5 t-label-12 text-gray-700">还没有保存视图。调好下面的条件后，可以一键保存。</div>
+                    <div className="rounded-lg bg-background-200 px-3 py-2.5 t-label-12 text-gray-700">目前还没有保存过任何视图呢。把下面的筛选条件调到最顺眼的状态后，一键保存下来就好了。</div>
                   )}
                   {saveViewOpen ? (
                     <div className="flex items-center gap-1.5">
@@ -397,7 +397,7 @@ export function EntryList(props: EntryListProps) {
                       />
                     </div>
                   ) : (
-                    <p className="t-label-12 text-gray-700">选择标签、首字母或学习状态等依据，列表就会按分区呈现。</p>
+                    <p className="t-label-12 text-gray-700">挑一个标签、首字母或者学习状态作为依据，底下的列表就会按分区排得明明白白，是路过的风看了都会夸一句端正的程度呢。</p>
                   )}
                 </section>
 
@@ -434,7 +434,7 @@ export function EntryList(props: EntryListProps) {
 
                 <section className="space-y-3 border-t border-gray-300 pt-4">
                   <FilterSectionHeading title="学习批次" meta="5–10 词" />
-                  <p className="t-label-12 text-gray-700">从主题、来源、频率或随机词中单独取一批，不改变列表分区。</p>
+                  <p className="t-label-12 text-gray-700">这里会按照主题、来源、频率或者纯随机的方式，单独为你抽出一小批词来练习，完全不会打乱外面的列表分区哦。</p>
                   <Field label="批次依据">
                     <Select
                       value={String(Math.min(batchGroupIndex, availableBatches.length - 1))}
@@ -468,12 +468,12 @@ export function EntryList(props: EntryListProps) {
                       <Sparkles className="size-3.5" /> 自由练习这批
                     </Button>
                   </div>
-                  <p className="t-label-12 text-gray-700">自由练习每词只出现一次，不写入复习计划，也不计入每日目标。</p>
+                  <p className="t-label-12 text-gray-700">自由练习里每个词都只露一面，既不会改动原本的复习计划，也不会算进每日目标里。请毫无负担地尽情刷题吧！</p>
                 </section>
               </div>
 
               <div className="flex shrink-0 items-center justify-between gap-3 border-t border-gray-300 bg-background-100 px-4 py-3">
-                <p className="t-label-12 leading-5 text-gray-700">批量编辑会保留当前筛选结果，可在底部工具栏统一改状态、标签、星标或合并。</p>
+                <p className="t-label-12 leading-5 text-gray-700">开启批量编辑后，当前的筛选结果依然会稳稳保持住。你可以直接在底部工具栏里，一口气为它们修改状态、贴标签、打星标或是合并词条。</p>
               </div>
             </PopoverContent>
           </Popover>
@@ -501,8 +501,8 @@ export function EntryList(props: EntryListProps) {
             title={book.entries.length === 0 ? "还没有词条" : "没有匹配的词条"}
             desc={
               book.entries.length === 0
-                ? "用「添加并匹配」查词典并入库，或手动新建后填写内容；整批词表走「导入」。"
-                : "换个关键词，或清掉状态 / 标签筛选再看看。"
+                ? "点击「添加并匹配」即可查词典并直接入库，当然也可以手动新建词条再慢慢填写。如果手头有整批的词表，交给「导入」来处理会轻松得多哟。"
+                : "没有找到想找的词吗？换个关键词试试，或者把上面的状态和标签筛选清理掉再看看吧。"
             }
             action={
               <div className="flex flex-wrap justify-center gap-2">

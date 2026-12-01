@@ -322,7 +322,7 @@ export function LookupPanel({
         desc={
           singleTarget
             ? `已定位到词条「${singleTarget.headword}」；应用前可选择要写入的字段，已有内容需手动勾选覆盖`
-            : "输入单词获取结构化词卡；新词会直接建成词条，已有词会定位到原词条"
+            : "输入单词就能一键捞回结构化的词卡内容。如果是词库里还没有的新词会直接帮你建成词条，要是已经存在了，则会精准定位到原有的词条上。"
         }
       />
       <DialogBody className="space-y-4">
@@ -362,7 +362,7 @@ export function LookupPanel({
               <span className="t-label-13 font-medium text-gray-1000">
                 确认应用：{diff.entry.headword || "当前词条"}
               </span>
-              <span className="t-label-12 text-gray-700">勾选要写入的字段（已有内容默认不勾，来源：{diff.label}）</span>
+              <span className="t-label-12 text-gray-700">请勾选你想要写进词条的字段吧（为了保护你之前写好的内容，已经有值的字段默认不会勾选 · 数据来自：{diff.label}）</span>
               <Button size="sm" variant="tertiary" className="ml-auto" onClick={() => setDiff(null)}>
                 取消
               </Button>
@@ -457,7 +457,7 @@ export function LookupPanel({
               <EmptyState
                 icon={<Search className="size-4" />}
                 title="等待检索"
-                desc="结果会按数据源分组展示；应用前可逐字段确认，已有内容不会默认覆盖。30 天内的结果会留在本机，再查更快。"
+                desc="查回来的结果会按数据源整整齐齐地分组摆好。正式写入词条前可以逐个字段挑挑拣拣，原本已经有内容的字段默认不会被覆盖掉。查过的结果还会在本机缓存 30 天，这期间再查同一个词就是秒开啦。"
               />
             ) : null}
 
@@ -518,7 +518,7 @@ export function LookupPanel({
                   </Button>
                 </>
               ) : (
-                <span className="t-label-12 text-gray-700">每个单词取第一个成功的数据源，自动新建词条并套用字段结构</span>
+                <span className="t-label-12 text-gray-700">批量检索时，每个单词都会采纳第一个成功返回结果的数据源，自动为你新建词条并套上当前词库的字段结构。</span>
               )}
             </div>
             {batchRunning ? (
@@ -543,7 +543,7 @@ export function LookupPanel({
                   ? `对所选 ${fillCandidates.length} 个词条批量检索`
                   : `扫描到 ${fillCandidates.length} 个空缺释义的词条`}
               </span>
-              <span className="t-label-12 text-gray-700">只补空缺字段、不覆盖已有内容；结果可逐条勾选</span>
+              <span className="t-label-12 text-gray-700">只会贴心地帮你把还空着的字段补齐，原本已经填好的内容绝对不会去乱动。检索出来的结果也可以逐条勾选确认。</span>
             </div>
 
             {!fillItems ? (
@@ -564,7 +564,7 @@ export function LookupPanel({
                   <EmptyState
                     icon={<CheckCircle2 className="size-4" />}
                     title="没有空缺"
-                    desc="所有词条的释义都已填写；也可以多选词条后，从列表底部的「批量检索补全」发起。"
+                    desc="太棒啦，目前所有词条的释义都已经填得满满当当，没有空缺需要补了呢！如果你想重新刷新某几个词，也可以在列表里多选它们，再点底部的「批量检索补全」来单独发起哟。"
                   />
                 )}
                 <div className="flex items-center gap-2">

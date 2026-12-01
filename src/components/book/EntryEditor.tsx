@@ -194,7 +194,7 @@ export function EntryEditor({
             <EmptyState
               icon={<Sparkles className="size-4" />}
               title="还没有字段"
-              desc="去「字段设计」挑几个字段，或一键套用模板（牛津词典风 / 极简记忆卡…），马上就能写。"
+              desc="先去「字段设计」里挑几个顺手的字段，或者直接套用现成的牛津词典风、极简记忆卡模板，马上就能开始动笔记录了。"
             />
           ) : null}
           {sections.map((section) => (
@@ -212,7 +212,7 @@ export function EntryEditor({
                 <Sparkles className="size-3.5 text-amber-800" />
                 <span className="t-h-14">未定义字段</span>
                 <span className="t-label-12 text-gray-800">
-                  这些内容已经在数据里，只是还没进字段表；「提升为字段」后就会出现在排版里。
+                  这些内容其实一直乖乖留在数据里，只是还没正式放进字段表而已。点一下「提升为字段」，它们就能光明正大地出现在排版里了。
                 </span>
               </div>
               <div className="space-y-1.5">
@@ -245,7 +245,7 @@ export function EntryEditor({
         {/* 预览 Tab（移动端）：与导出一致 */}
         <div className={cx("px-4 py-5 pb-40 lg:hidden", mobileTab === "preview" ? "" : "hidden")}>
           <EntryPreviewCard book={book} entry={entry} className="mx-auto max-w-[340px]" />
-          <p className="t-label-12 mt-3 text-center text-gray-700">与导出排版一致（白纸即印刷所见）· 纸张与样式可在导出工作室调整</p>
+          <p className="t-label-12 mt-3 text-center text-gray-700">这里的白纸预览和最终导出的印刷效果是完全一致的。如果想换种纸张或者调整样式，去导出工作室里修改就好了。</p>
         </div>
       </div>
 
@@ -253,7 +253,7 @@ export function EntryEditor({
       <Dialog open={promoting !== null} onOpenChange={(v) => !v && setPromoting(null)}>
         <DialogHeader
           title="提升为字段"
-          desc={`「${promoting ?? ""}」将加入字段表，出现在编辑器与所有导出卡片中。`}
+          desc={`「${promoting ?? ""}」即将正式加入字段表，之后在编辑器和所有导出卡片里都会看到它的身影。`}
         />
         <DialogBody className="space-y-3">
           <div className="t-label-13 text-gray-900">字段类型</div>
@@ -357,7 +357,7 @@ function SectionForm({
           {def.label}
         </Badge>
         {!section.visible ? (
-          <Tip tip="该字段当前设置为「不在导出中显示」，可在字段设计或导出工作室中打开">
+          <Tip tip="这个字段目前正处于「不在导出中显示」的低调状态。想让它上台露脸的话，去字段设计或导出工作室里把显示开关打开就好了。">
             <span className="inline-flex items-center gap-1 text-[11px] text-amber-900">
               <EyeOff className="size-3" /> 导出隐藏
             </span>

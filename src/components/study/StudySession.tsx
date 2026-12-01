@@ -1221,7 +1221,7 @@ export function StudySession({
             ) : questionLoading ? (
               <Card className="w-full max-w-xl py-10 text-center">
                 <div className="t-h-16">正在准备题目…</div>
-                <p className="t-label-13 mt-2 text-gray-800">先使用已缓存或个人题目，公共题库在后台更新，不等待实时 AI。</p>
+                <p className="t-label-13 mt-2 text-gray-800">出题时会优先挑本地已经备好的缓存题和你的个人题库，公共题库则留在后台悄悄完成更新，完全不用干等着实时 AI 现场想题哟。</p>
                 <Button variant="secondary" className="mt-4" onClick={() => navigateCard(1)}>跳过这个词</Button>
               </Card>
             ) : choiceQuestion ? (
@@ -1271,7 +1271,7 @@ export function StudySession({
             ) : null}
             {newStep === "present" ? (
               <>
-                <p className="t-label-12 text-center text-gray-700">先看内容，凭第一感觉选择；这一步不评分。</p>
+                <p className="t-label-12 text-center text-gray-700">先过一眼卡片上的内容，凭脑海里冒出的第一直觉选下去就好了。这一步只是帮你认个门，还不会正式计入评分哦。</p>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => moveNewWord("unfamiliar")} className="flex h-14 flex-col items-center justify-center rounded-xl bg-gray-100 text-gray-1000 hover:bg-gray-200">
                     <span className="text-[15px] font-medium">没印象 <Kbd className="wv-desktop-only hidden sm:inline-flex">F</Kbd></span>
@@ -1285,7 +1285,7 @@ export function StudySession({
               </>
             ) : newStep === "recognition" ? (
               <div className="space-y-2 text-center">
-                <p className="t-label-12 text-gray-700">这个词暂时凑不出四个可靠选项，改用回忆自评。</p>
+                <p className="t-label-12 text-gray-700">这个词目前实在凑不齐四个足够靠谱的选项呢，这一回咱们就先切换成回忆自评来考察它吧。</p>
                 <button type="button" onClick={() => moveNewWord("fallback-recall")} className="h-12 w-full rounded-xl bg-gray-1000 text-[15px] font-medium text-background-100 hover:bg-gray-900">
                   进入回忆验证
                 </button>
@@ -1314,7 +1314,7 @@ export function StudySession({
           ) : (
             <div className="mx-auto flex h-12 max-w-xl items-center justify-center gap-3 text-[13px] text-gray-700">
               <span className="wv-desktop-only hidden items-center gap-1.5 sm:inline-flex"><Kbd>Enter</Kbd> 提交答案</span>
-              <span className="wv-touch-only">填写上方答案后提交 · 输入法组合期间不会误提交</span>
+              <span className="wv-touch-only">在上方填好答案后就能提交 · 输入法还在拼字组词的时候绝对不会误触提交，尽管放心哦</span>
             </div>
           )
         ) : choiceQuestion ? (
@@ -1397,7 +1397,7 @@ export function StudySession({
           revealed ? (
             <div className="mx-auto flex max-w-xl items-center gap-2">
               <div role="status" className="t-label-13 min-w-0 flex-1 rounded-lg bg-red-700/10 px-3 py-2.5 text-red-900">
-                说不出 · 正确答案已显示，记入「忘记」
+                一时卡壳说不出也没关系 · 正确答案已经为你亮在下面了，这一回就先诚实地记入「忘记」吧
               </div>
               {parkEligible ? (
                 <button type="button" onClick={onPark} className="t-label-12 inline-flex h-11 shrink-0 items-center gap-1 rounded-lg px-3 text-gray-800 hover:bg-gray-100">
@@ -1492,12 +1492,12 @@ export function StudySession({
       >
         <DialogHeader
           title="结束本次学习？"
-          desc={`已完成 ${stats.answered} 张卡片；默认保留进度，下次接着学。`}
+          desc={`不知不觉已经刷完 ${stats.answered} 张卡片了呢！学习进度默认已经帮你妥善存好，下次推门进来就能接着往下学。`}
         />
         <DialogBody>
           <p className="t-label-12 text-gray-700">
             {stats.answered > 0
-              ? "也可以放弃本轮进度：本次会话里评过的词会回到开始前的状态（每日统计一并回滚）。"
+              ? "当然，如果觉得刚才不在状态，也可以选择放弃本轮进度。这样一来，刚刚评过的词都会像时光倒流一样退回开始前的模样，今日统计也会一并退回原位。"
               : "本轮还没有评分记录。"}
           </p>
         </DialogBody>
@@ -1522,7 +1522,7 @@ export function StudySession({
                 sessionGradesRef.current = [];
                 setAbandonArmed(false);
                 setConfirmExit(false);
-                toast.success(`已放弃本轮进度（回滚 ${grades.length} 次作答）`);
+                toast.success(`已经为你放下本轮的学习进度啦（共退回了 ${grades.length} 次作答记录）`);
                 exitStudy();
               }}
             >
@@ -1578,10 +1578,10 @@ function BatchHome({
         <Card className="mt-5 space-y-5 p-5">
           <div>
             <div className="t-h-20">{batchLabel(book, selection)}</div>
-            <p className="t-label-13 mt-2 text-gray-800">批次只决定这次练哪些词，不复制词条，也不改变原来的浏览分区。</p>
+            <p className="t-label-13 mt-2 text-gray-800">批次只是用来圈出这一回要练哪些词，既不会凭空复制词条，也不会打乱你原本设好的浏览分区。</p>
           </div>
           <div className="rounded-lg bg-background-200 p-3 t-label-12 text-gray-800">
-            新词按词库配置的顺序引入；复习优先取当前最可能忘的词。自由练习每词只出现一次，不写入记忆计划，也不计入每日目标。
+            新词会顺着词库设好的顺序依次登场，复习则会优先把你眼下最容易忘掉的词请出来。至于自由练习，每个词只打一次照面，既不写进记忆计划，也不算进每日目标里。
           </div>
           <Button size="lg" className="w-full" onClick={() => onStart(initialIntent)}>
             {initialIntent === "cram" ? <Sparkles className="size-4" /> : initialIntent === "review" ? <CalendarClock className="size-4" /> : <Layers className="size-4" />}
@@ -1595,7 +1595,7 @@ function BatchHome({
         </Card>
         <Card className="mt-4 space-y-2">
           <div className="t-label-13 font-medium text-gray-900">自由练习的评分边界</div>
-          <p className="t-label-12 text-gray-800">忘记＝完全想不起来；模糊＝想起来了但很吃力；记得＝正常回忆；轻松＝毫不费力。评分只用于本次反馈，不会让到期时间突然变短。</p>
+          <p className="t-label-12 text-gray-800">选「忘记」代表脑海里彻底一片空白，选「模糊」代表虽然想起来了但过程相当费劲，选「记得」是顺畅地正常回想，而选「轻松」则是看一眼就能脱口而出的程度。这里的评级只作为本轮调度的依据，不会让原本好端端的到期时间突然缩水，请放心地如实按下去吧。</p>
         </Card>
       </div>
     </div>
@@ -1687,14 +1687,14 @@ function HomeView({
           {nothingToday ? (
             <p className="t-label-12 text-center text-gray-800">
               {plan?.backlog
-                ? `当前预算内不再安排新卡，${plan.backlog} 个到期词会留到后续计划。`
+                ? `今天的时间预算已经排得满满当当，这一轮就不再往里塞新卡片了。剩下的 ${plan.backlog} 个到期词会为你顺延到后续计划里，不必着急哟。`
                 : nothingToday
                   ? <>今天的任务都完成了 · 下次复习约在 <span className="tabular-nums">{overview.nextDueLabel}</span> 后</>
-                  : "推荐：先复习到期单词，再学新词；忘记的词会在本轮稍后再次出现。"}
+                  : "比较稳妥的做法是先把到期的老词复习干净，再去认识新词。中途没记住的词，稍后还会在这轮里重新过来敲门的。"}
             </p>
           ) : (
             <p className="t-label-12 text-center text-gray-800">
-              推荐：先复习到期单词，再学新词；忘记的词会在本轮稍后再次出现。
+              比较稳妥的做法是先把到期的老词复习干净，再去认识新词。中途没记住的词，稍后还会在这轮里重新过来敲门的。
             </p>
           )}
         </div>
@@ -1724,17 +1724,17 @@ function HomeView({
               ]}
               grow
             />
-            <p className="t-label-12 text-gray-700">到期优先先照顾最该复习的词；随机乱序打散顺序，减少位置记忆。</p>
+            <p className="t-label-12 text-gray-700">选到期优先，就会先照顾那些最急需复习的词。要是选了随机乱序，则会帮你把出场顺序彻底打散，告别位置记忆的干扰，每一题都是清爽的新挑战哟。</p>
           </div>
           <SwitchRow
             label="本场允许相似词"
-            hint="只对这次会话生效、不保存；专门练易混词组时打开"
+            hint="这项设置只在当前这场会话里生效，结束后不会保留。平时想专门拎出某几组易混词来特训的时候，把它打开就再合适不过了。"
             checked={allowSimilar}
             onCheckedChange={onAllowSimilar}
           />
           <SwitchRow
             label="自动发音"
-            hint="卡片出现时用系统语音朗读单词"
+            hint="熟悉度自评会在卡片刚一露面时就为你朗读发音，而其他需要隐藏答案的题型则会等到判定揭晓之后再开口，绝不提前剧透答案哦。"
             checked={cfg.autoSpeak}
             loading={configPending}
             disabled={configPending}
@@ -1753,10 +1753,10 @@ function HomeView({
 
         <div className="t-label-12 mt-4 space-y-1 text-gray-700">
           <p className="flex items-center gap-1.5">
-            <Volume2 className="size-3.5" /> 朗读使用设备内置语音（无需配置、无网络请求）。
+            <Volume2 className="size-3.5" /> 单词朗读直接调用了设备自带的系统语音，既不用你折腾任何配置，也不会悄悄产生网络请求。
           </p>
           <p className="flex items-center gap-1.5">
-            <RotateCcw className="size-3.5" /> 复习节奏由 FSRS 安排；评错了随时可撤销。
+            <RotateCcw className="size-3.5" /> 复习节奏由 FSRS-6 算法在幕后为你默默安排。万一手滑按错了评级，随时点一下撤销就能挽回哦。
           </p>
           <p className="wv-desktop-only hidden flex-wrap items-center gap-1.5 sm:flex">
             <Keyboard className="size-3.5" /> 桌面键位：翻卡 <Kbd>空格</Kbd> 显示释义、<Kbd>D</Kbd>

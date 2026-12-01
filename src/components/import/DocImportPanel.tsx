@@ -41,12 +41,12 @@ export function DocImportPanel({ onSeeded }: { onSeeded: (seed: { name: string; 
   const currentSchema = () => books[0]?.schema ?? defaultSchema();
 
   const requireVision = async () => {
-    if (!aiSource) throw new Error("照片 / 扫描件需要视觉模型：请到「我的 → 检索数据源 → AI」配置服务商与「视觉模型」");
+    if (!aiSource) throw new Error("识别照片或扫描件需要请视觉模型出马。请先前往「我的 → 检索数据源 → AI」，选好服务商并配置一个「视觉模型」吧。");
     const runtime = await withSourceCredentials(aiSource);
     const baseUrl = runtime.config.baseUrl ?? "";
     const model = (runtime.config.visionModel || runtime.config.model || "").trim();
     if (!baseUrl || !model) {
-      throw new Error("照片 / 扫描件需要视觉模型：请到「我的 → 检索数据源 → AI」配置服务商与「视觉模型」");
+      throw new Error("识别照片或扫描件需要请视觉模型出马。请先前往「我的 → 检索数据源 → AI」，选好服务商并配置一个「视觉模型」吧。");
     }
     return { baseUrl, apiKey: runtime.config.apiKey, model };
   };
@@ -65,13 +65,13 @@ export function DocImportPanel({ onSeeded }: { onSeeded: (seed: { name: string; 
         signal,
         onProgress: (p) => setBusy(`${label}：本机识别中… ${Math.round((p.progress ?? 0) * 100)}%`),
       });
-      if (!words.length) throw new Error("本机识别没找到单词。换更清晰的照片，或关掉本机 OCR 改用 AI 转写");
+      if (!words.length) throw new Error("本机识别仔细找了一圈，还是没能认出里面的单词呢。不妨换一张更清晰的照片试试，或者关掉本机 OCR、改派 AI 视觉模型来帮忙转写吧。");
       return JSON.stringify({ format: "wulonvocab", version: 1, entries: words.map((w) => ({ headword: w })) });
     }
     const cfg = await requireVision();
     const small = await compressImageWithMeta(blob);
     const dataUrl = await blobToDataUrl(small.blob);
-    setBusy(`视觉转写中：${label}（约 ${estimateVisionTokens(small.width, small.height)} token）…`);
+    setBusy(`视觉模型正在努力转写中：${label}（大约消耗 ${estimateVisionTokens(small.width, small.height)} token）……`);
     const content = await transcribeImageToWulon(cfg, dataUrl, currentSchema(), {
       language: aiSource?.config.language,
       pageLabel: label,
@@ -102,16 +102,16 @@ export function DocImportPanel({ onSeeded }: { onSeeded: (seed: { name: string; 
   const seedAndOpen = (outcome: ExtractOutcome, scanJson: string[], baseName: string, skipped: number) => {
     const merged = mergeOutcome(outcome, scanJson, `${baseName || "文档"}.csv`);
     if (merged.count === 0) {
-      throw new Error("扫描页未能转写出词条，请换更清晰的照片，或先跳过失败页");
+      throw new Error("这一页扫描件没能成功转写出词条呢。可以换一张更清晰的照片重新试试，或者咱们先跳过失败的这一页继续往下走吧。");
     }
     if (merged.count < 0 && !merged.text.trim()) {
-      throw new Error("没有提取到可识别的文本（扫描版 PDF 请改用拍照导入）");
+      throw new Error("没有从文档里提取出可识别的文字内容。如果是纯图片压制成的扫描版 PDF，请改用拍照或图片导入的方式来处理哟。");
     }
     onSeeded({ name: `${baseName || "文档"}.json`, text: merged.text });
     toast.success("解析完成，检查预览后导入", {
       description:
         skipped > 0
-          ? `有 ${skipped} 页转写失败已跳过；可稍后重试后再次导入`
+          ? `有 ${skipped} 页在转写时出了点小状况，已经暂时帮你跳过啦。等这批词条安顿好之后，随时可以回来重新试试。`
           : outcome.warnings.length
             ? outcome.warnings[0]
             : undefined,
@@ -165,7 +165,7 @@ export function DocImportPanel({ onSeeded }: { onSeeded: (seed: { name: string; 
         toast.success("已转写成词表，检查预览后导入");
         return;
       } else {
-        throw new Error("支持 .docx / .pdf / 图片（jpg / png / webp）");
+        throw new Error("支持上传 .docx / .pdf 文档，以及 jpg / png / webp 格式的图片");
       }
 
       const { scanJson, failed } = await transcribeScans(outcome, controller.signal);
@@ -236,7 +236,7 @@ export function DocImportPanel({ onSeeded }: { onSeeded: (seed: { name: string; 
         <div className="min-w-0">
           <div className="t-h-16">从文档 / 图片导入</div>
           <p className="t-label-13 mt-0.5 text-gray-800">
-            Word 与 PDF 的文本在本机直读、零成本；扫描件和照片可以交给视觉模型转写，都会先预览再入库。
+            Word 与文字版 PDF 会在本机直接读取，既迅速又完全零成本。至于扫描件和照片则可以交给视觉模型来帮忙转写，所有识别结果都会先给你预览过目，确认无误后再正式入库。
           </p>
         </div>
       </div>
@@ -259,13 +259,15 @@ export function DocImportPanel({ onSeeded }: { onSeeded: (seed: { name: string; 
           <span className="t-label-12 text-gray-700">视觉模型：{aiSource.config.visionModel || aiSource.config.model}</span>
         ) : (
           <span className="t-label-12 text-gray-700">
-            {localOcr ? "本机 OCR 已就绪（首次识别需联网下载语言包）" : "照片 / 扫描件需先配置 AI「视觉模型」，或打开下方本机 OCR"}
+            {localOcr
+              ? "本机 OCR 已经准备就绪了哟（只在第一次识别时需要联网下载对应的语言包）。"
+              : "想要导入照片或扫描件的话，请先配置好 AI「视觉模型」，或者直接把下方的本机 OCR 开关打开吧。"}
           </span>
         )}
       </div>
       <SwitchRow
         label="本机 OCR（免 AI）"
-        hint="适合清晰的单词表照片 / 扫描件：数据不出本机、零费用；首次识别需联网下载语言包"
+        hint="非常适合用来识别字迹清晰的单词表照片或扫描件。整个过程数据完全不出本机，也不用花一分钱，只是在首次识别时需要联网下载一份语言包而已。"
         checked={localOcr}
         onCheckedChange={setLocalOcr}
         disabled={Boolean(busy)}
