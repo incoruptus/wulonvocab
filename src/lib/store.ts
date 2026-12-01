@@ -20,7 +20,7 @@ import type {
 import { normalizeExportSettings } from "./export/themes";
 import type { MakeSectionInput } from "./sections";
 import { makeSection, sortSections, uniqueKey } from "./sections";
-import { createEmptyBook, createSampleBook as buildSampleBook, defaultExportSettings, getPreset } from "./presets";
+import { createEmptyBook, createSampleBook as buildSampleBook, getPreset } from "./presets";
 import { mergeDuplicateEntries, mergeEntriesFillingGaps, mergeEntryBodies } from "./importer";
 import { applyGrade, deriveStatusFromSrs, isNewSrs, newSrs, type GradeValue } from "./study/engine";
 import { studyConfigOf } from "./study/queue";
@@ -34,7 +34,7 @@ import { uid } from "./utils";
 import { replaceReviewLog, writeReviewLog, type ReviewLogContext } from "./study/reviewLog";
 import { clearBookViewState, mergeSavedViews, normalizeViewPrefs, type SavedView, type ViewPrefs } from "./viewPrefs";
 import { BACKUP_FORMAT, BACKUP_VERSION, parseBackupCore } from "./backupCore";
-import { sanitizeSuspension, suspensionForDays } from "./study/leech";
+import { suspensionForDays } from "./study/leech";
 import { mergePersonalQuizQuestions, type PersonalQuizQuestion } from "./study/quizBank";
 import {
   normalizeGitHubIdentity,

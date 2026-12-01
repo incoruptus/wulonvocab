@@ -30,7 +30,6 @@ export function GitHubIdentitySection() {
   const disconnectIdentity = useAppStore((state) => state.disconnectGitHubIdentity);
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [localAuth, setLocalAuth] = useState<GitHubAuthRecord | null>(null);
-  const [displayName, setDisplayName] = useState("");
   const [checkedAt, setCheckedAt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -40,10 +39,6 @@ export function GitHubIdentitySection() {
   useEffect(() => {
     identityRef.current = identity;
   }, [identity]);
-
-  useEffect(() => {
-    setDisplayName(identity?.displayName ?? "");
-  }, [identity?.displayName]);
 
   useEffect(() => {
     let cancelled = false;
@@ -153,15 +148,15 @@ export function GitHubIdentitySection() {
 
         {identity ? (
           <div className="space-y-4">
-            <Field label="显示名" htmlFor="github-display-name" hint="随应用设置同步，并用于未来的公共贡献署名；不是身份验证凭据。">
-              <div id="github-display-name-control" className="flex flex-wrap gap-2">
-                <Input id="github-display-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={80} className="min-w-0 flex-1" />
-                <Button variant="secondary" disabled={busy || !displayName.trim() || displayName.trim() === identity.displayName} onClick={() => {
-                  updateDisplayName(displayName);
-                  toast.success("显示名已保存");
-                }}>保存显示名</Button>
-              </div>
-            </Field>
+            <DisplayNameEditor
+              key={identity.displayName}
+              value={identity.displayName}
+              busy={busy}
+              onSave={(name) => {
+                updateDisplayName(name);
+                toast.success("显示名已保存");
+              }}
+            />
             <p className="t-label-12 text-gray-700">
               {localAuth
                 ? tokenExpired
@@ -191,7 +186,7 @@ export function GitHubIdentitySection() {
       <Card className="space-y-2">
         <h2 className="t-h-16">登录与同步</h2>
         <p className="t-label-13 text-gray-800">连接后，跨端同步页会先只读检查现有同步 Gist，再在你确认后切换。旧 Gist 与旧 Token 不会自动删除，学习数据不会重置。</p>
-        <p className="t-label-13 text-gray-800">配对码仍用于选择同一份加密工作区。自动迁移会先验证旧数据可解密，再切换同步入口；旧 Gist 与旧 Token 不会自动删除。</p>
+        <p className="t-label-13 text-gray-800">新设备登录 GitHub 后会优先用账号派生密钥自动认领同一份加密工作区；手工配对码仅作为回退。自动迁移会先验证旧数据可解密，再切换同步入口。</p>
       </Card>
 
       <Card className="space-y-2">
@@ -201,5 +196,19 @@ export function GitHubIdentitySection() {
         <p className="t-label-13 text-gray-800">逐题上传与公共状态回传仍未开放。公共仓库与 CODEOWNERS 仍决定真实管理权限。</p>
       </Card>
     </SettingsShell>
+  );
+}
+
+/** 草稿以当前显示名为键；身份资料从同步更新时自然重建，避免在 effect 里回写 state。 */
+function DisplayNameEditor({ value, busy, onSave }: { value: string; busy: boolean; onSave: (name: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const next = draft.trim();
+  return (
+    <Field label="显示名" htmlFor="github-display-name" hint="随应用设置同步，并用于未来的公共贡献署名；不是身份验证凭据。">
+      <div id="github-display-name-control" className="flex flex-wrap gap-2">
+        <Input id="github-display-name" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={80} className="min-w-0 flex-1" />
+        <Button variant="secondary" disabled={busy || !next || next === value} onClick={() => onSave(next)}>保存显示名</Button>
+      </div>
+    </Field>
   );
 }
