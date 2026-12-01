@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Archive, ChevronRight, Database, GitFork, GraduationCap, Info, Library, Palette, RefreshCw, Wifi } from "lucide-react";
 import { TopNav } from "@/components/app/TopNav";
+import { GitHubLoginBanner } from "@/components/app/GitHubLoginBanner";
 import { Card } from "@/components/ui/misc";
 import { ProfileHeader } from "@/components/settings/ProfileHeader";
 
@@ -37,6 +38,7 @@ export default function SettingsPage() {
     <div className="flex min-h-dvh flex-col">
       <TopNav />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 pb-24 pt-6 sm:px-6 sm:py-8">
+        <GitHubLoginBanner />
         <div>
           <h1 className="t-h-24">我的</h1>
           <p className="t-label-13 mt-1 text-gray-800">你的词库与设置都安稳地保存在这台设备上。随身随心，随时随地，登录 GitHub 后就能在多台设备之间自动对齐同一份进度啦。</p>

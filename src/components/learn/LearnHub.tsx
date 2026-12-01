@@ -7,6 +7,7 @@ import { ArrowRight, BookOpen, Brain, CalendarClock, Flame, Sparkles, Timer } fr
 import type { Wordbook } from "@/lib/types";
 import { useAppStore } from "@/lib/store";
 import { TopNav } from "@/components/app/TopNav";
+import { GitHubLoginBanner } from "@/components/app/GitHubLoginBanner";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, EmptyState } from "@/components/ui/misc";
 import { Heatmap } from "@/components/learn/Heatmap";
@@ -108,6 +109,7 @@ export function LearnHub() {
     <div className="flex min-h-dvh flex-col">
       <TopNav />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 pb-24 pt-6 sm:px-6 sm:py-8">
+        <GitHubLoginBanner />
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="t-h-24">学习中心</h1>
           {m && settings.streakEnabled !== false && m.streak > 0 ? (

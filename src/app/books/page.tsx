@@ -12,6 +12,7 @@ import { SCHEMA_PRESETS } from "@/lib/presets";
 import { studyOverview, studyStateOf } from "@/lib/study/queue";
 import { useAppStore } from "@/lib/store";
 import { TopNav } from "@/components/app/TopNav";
+import { GitHubLoginBanner } from "@/components/app/GitHubLoginBanner";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { BookActionsMenu } from "@/components/book/BookActionsMenu";
 import { Button, IconButton } from "@/components/ui/button";
@@ -54,6 +55,7 @@ export default function BooksPage() {
     <div className="flex min-h-dvh flex-col">
       <TopNav />
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 pb-24 pt-6 sm:space-y-10 sm:px-6 sm:py-8">
+        <GitHubLoginBanner />
                 {/* 词库页头 */}
         <section className="flex flex-wrap items-center gap-3">
           <div className="min-w-0">

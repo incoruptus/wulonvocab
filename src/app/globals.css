@@ -672,3 +672,46 @@
 .dark .wv-hero-aura-violet {
   mix-blend-mode: screen;
 }
+
+/* 未登录引导条：放不下时周期性走马灯一次，右侧渐隐收尾 */
+.wv-sync-fade {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 78%, transparent 100%);
+}
+@keyframes wv-sync-marquee {
+  0%,
+  32% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  56% {
+    transform: translateX(var(--wv-shift, 0px));
+    opacity: 1;
+  }
+  62% {
+    transform: translateX(var(--wv-shift, 0px));
+    opacity: 1;
+  }
+  64% {
+    transform: translateX(var(--wv-shift, 0px));
+    opacity: 0;
+  }
+  65% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  72%,
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.wv-sync-marquee {
+  animation: wv-sync-marquee 22s linear infinite;
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wv-sync-marquee {
+    animation: none;
+  }
+}

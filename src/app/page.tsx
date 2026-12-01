@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Brain, Coffee, ExternalLink, Upload } from "lucide-react";
 import { TopNav } from "@/components/app/TopNav";
+import { GitHubLoginBanner } from "@/components/app/GitHubLoginBanner";
 import { AiGenerateHero } from "@/components/import/AiGenerateHero";
 import { AbilityGrid } from "@/components/home/AbilityGrid";
 import { HeroAura } from "@/components/home/HeroAura";
@@ -19,6 +20,9 @@ export default function LandingPage() {
     <div className="flex min-h-dvh flex-col">
       <TopNav />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-10 sm:px-6 sm:py-16">
+        <div className="mb-6">
+          <GitHubLoginBanner />
+        </div>
         {/* Hero */}
         <section className="relative isolate overflow-hidden rounded-3xl border border-gray-300 bg-gradient-to-br from-background-100 to-background-200 px-6 py-12 sm:px-12 sm:py-16">
           <HeroAura />
