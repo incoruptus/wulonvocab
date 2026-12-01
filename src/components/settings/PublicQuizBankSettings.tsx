@@ -253,7 +253,7 @@ export function PublicQuizBankSummary({ showManageLink = true }: { showManageLin
         ) : (
           <Button size="sm" disabled={pending} onClick={enableOfficial}>一键启用官方题库</Button>
         )}
-        <span className="t-label-12 text-gray-700">题库跟着账号；两层都启用时先个人、后公共。</span>
+        <span className="t-label-12 text-gray-700">题库独立于词库；两层都启用时先个人、后公共。</span>
       </div>
     </div>
   );

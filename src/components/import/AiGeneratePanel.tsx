@@ -103,7 +103,7 @@ export function AiGeneratePanel({
         const msg = (e as Error).message;
         toast.error(`生成失败：${msg}`, {
           description: /401|auth|api[\s_-]?key|unauthorized/i.test(msg)
-            ? "提示：到「设置 → 词典数据源」检查 AI 源的 API Key 是否有效"
+            ? "提示：到「我的 → 检索数据源」检查 AI 源的 API Key 是否有效"
             : undefined,
         });
       }
@@ -169,7 +169,7 @@ export function AiGeneratePanel({
       {!configured ? (
         <div className="space-y-3">
           <div className="rounded-lg bg-amber-700/10 p-3 text-[13px] text-amber-900">
-            还没有接上 AI。到「设置 → 检索数据源」选一家服务商、贴上 Key（只保存在本机），就能在这里直接生成词库；
+            还没有接上 AI。到「我的 → 检索数据源」选一家服务商、贴上 Key（只保存在本机），就能在这里直接生成词库；
             生成与词典检索共用同一份配置。
           </div>
           <Link href="/settings/sources">

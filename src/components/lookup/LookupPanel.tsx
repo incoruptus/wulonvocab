@@ -346,7 +346,7 @@ export function LookupPanel({
                   "rounded-full border px-2.5 py-1 text-[12px] transition-colors",
                   on ? "border-blue-600/40 bg-blue-100 text-blue-900" : "border-gray-400 text-gray-700 hover:bg-gray-100",
                 )}
-                title={s.enabled ? "" : "该数据源未启用（到设置中开启）"}
+                title={s.enabled ? "" : "该数据源未启用（到「我的 → 检索数据源」开启）"}
               >
                 {s.label}
                 {s.kind === "localdict" ? `（${dictionaries.length} 部词库）` : ""}

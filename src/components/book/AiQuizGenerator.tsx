@@ -457,7 +457,7 @@ export function AiQuizGenerator({
         {tab === "candidates" ? (
           <div className="space-y-4">
             <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
-              <Field label="确认入库的目标题库" hint="候选本身只在本机，不会同步或备份；保存后才会进入个人题库。">
+              <Field label="确认入库的目标题库" hint="候选本身只在本机，不会同步，但会进入完整账户备份；保存后才会进入个人题库。">
                 <Select
                   value={targetLibrary?.id ?? ""}
                   onValueChange={setTargetLibraryId}
@@ -577,7 +577,7 @@ export function AiQuizGenerator({
                 <p>数据源：{selectedSource?.label} · {plan.task.model}</p>
                 <p>已有候选跳过：{plan.skippedQuestions} 题。候选词不足或目标为空的词也会跳过，不消耗请求。</p>
                 <p>发送范围：目标词、词性、中英文义项，以及最多 12 个同词性候选词。</p>
-                <p>结果先保存为本机候选，不同步、不备份。只有后续确认入库的个人题才会同步。</p>
+                <p>结果先保存为本机候选，不同步，但会进入完整账户备份。只有后续确认入库的个人题才会同步。</p>
                 <p>具体费用以服务商账单为准。可暂停后续任务，当前请求结束后不再开新请求。</p>
               </div>
             </>

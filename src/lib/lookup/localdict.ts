@@ -148,7 +148,7 @@ export const localDictAdapter: DictionaryAdapter = {
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
-    if (!ids.length) throw new LookupError("尚未导入本地词库（设置 → 本地词库）");
+    if (!ids.length) throw new LookupError("尚未导入本地词库（我的 → 本地词库）");
     for (const id of ids) {
       const { row } = await searchLocalDictionary(id, word);
       if (row) {

@@ -41,18 +41,18 @@ export function DocImportPanel({ onSeeded }: { onSeeded: (seed: { name: string; 
   const currentSchema = () => books[0]?.schema ?? defaultSchema();
 
   const requireVision = async () => {
-    if (!aiSource) throw new Error("照片 / 扫描件需要视觉模型：请到「设置 → 词典数据源 → AI」配置服务商与「视觉模型」");
+    if (!aiSource) throw new Error("照片 / 扫描件需要视觉模型：请到「我的 → 检索数据源 → AI」配置服务商与「视觉模型」");
     const runtime = await withSourceCredentials(aiSource);
     const baseUrl = runtime.config.baseUrl ?? "";
     const model = (runtime.config.visionModel || runtime.config.model || "").trim();
     if (!baseUrl || !model) {
-      throw new Error("照片 / 扫描件需要视觉模型：请到「设置 → 词典数据源 → AI」配置服务商与「视觉模型」");
+      throw new Error("照片 / 扫描件需要视觉模型：请到「我的 → 检索数据源 → AI」配置服务商与「视觉模型」");
     }
     return { baseUrl, apiKey: runtime.config.apiKey, model };
   };
 
   const describeVisionError = (msg: string): string => {
-    if (/401|unauthorized|auth/i.test(msg)) return `${msg}（到设置里检查 AI Key）`;
+    if (/401|unauthorized|auth/i.test(msg)) return `${msg}（到「我的 → 检索数据源」检查 AI Key）`;
     if (/429/.test(msg)) return `${msg}（限流或额度不足，稍后再试）`;
     return msg;
   };

@@ -35,7 +35,7 @@ export function BookQuizBank({ book }: { book: Wordbook }) {
     <div className="mx-auto w-full max-w-3xl space-y-4 p-3 pb-8 sm:p-5">
       <div>
         <h2 className="t-h-16 text-gray-1000">这本词库的取题方式</h2>
-        <p className="t-label-13 mt-1 text-gray-800">题库跟着账号，不跟词库。两层都启用时先看个人题，个人题缺失再回落到官方公共题库；这里决定这本词库启用哪几层。</p>
+        <p className="t-label-13 mt-1 text-gray-800">题库独立于词库。两层都启用时先看个人题，个人题缺失再回落到官方公共题库；这里决定这本词库启用哪几层。</p>
       </div>
 
       <Card className="space-y-4">

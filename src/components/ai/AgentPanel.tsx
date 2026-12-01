@@ -196,7 +196,7 @@ export function AgentPanel({
         const msg = (e as Error).message;
         setItems((prev) => [...finalizeStreaming(prev), { kind: "assistant", text: `出错了：${msg}` }]);
         toast.error(`AI 管家：${msg}`, {
-          description: /401|auth|key/i.test(msg) ? "到「设置 → 词典数据源 → AI」更新 API Key" : undefined,
+          description: /401|auth|key/i.test(msg) ? "到「我的 → 检索数据源 → AI」更新 API Key" : undefined,
         });
       }
     } finally {
@@ -226,7 +226,7 @@ export function AgentPanel({
       <DialogBody className="flex h-[62vh] flex-col gap-3">
         {!configured ? (
           <div className="rounded-lg bg-amber-700/10 p-3 text-[13px] text-amber-900">
-                还没有接上 AI。到「设置 → 词典数据源 → AI」选一家服务商、贴上 Key（只保存在本机）。
+                还没有接上 AI。到「我的 → 检索数据源 → AI」选一家服务商、贴上 Key（只保存在本机）。
           </div>
         ) : null}
 

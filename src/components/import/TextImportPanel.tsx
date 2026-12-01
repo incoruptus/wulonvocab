@@ -239,7 +239,7 @@ export function TextImportPanel({ onImported }: { onImported: (bookId: string) =
             直接导入（不匹配）
           </Button>
           <span className="t-label-12 text-gray-700">
-            {enabledSourceCount ? `将使用 ${enabledSourceCount} 个已启用的词典数据源` : "没有启用的数据源，可在设置中开启"}
+            {enabledSourceCount ? `将使用 ${enabledSourceCount} 个已启用的词典数据源` : "没有启用的数据源，可到「我的 → 检索数据源」开启"}
           </span>
         </div>
       ) : (

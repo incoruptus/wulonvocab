@@ -79,7 +79,7 @@ export function DictionarySection() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="t-label-14 font-medium text-gray-900">内置词典 · 一键离线</div>
-          <p className="t-label-12 mt-0.5 text-gray-700">ECDICT 子集（MIT）· 下载后不联网、查词 &lt;10ms</p>
+          <p className="t-label-12 mt-0.5 text-gray-700">ECDICT 子集（MIT）· 下载后可离线查词，&lt;10ms</p>
         </div>
         <Button size="sm" variant="secondary" loading={dictBusy} onClick={() => dictFileRef.current?.click()}>
           <Upload className="size-3.5" /> 导入词库文件

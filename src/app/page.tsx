@@ -21,7 +21,7 @@ const FEATURES = [
   {
     icon: Brain,
     title: "记得刚刚好",
-    desc: "FSRS 把复习安排在最该出现的时刻：翻卡自评，或从四个释义里认出它；四档评级直给下次间隔。数据不出设备。",
+    desc: "FSRS 把复习安排在最该出现的时刻：翻卡自评，或从四个释义里认出它；四档评级直给下次间隔。数据默认留在设备。",
     href: "/learn",
     link: "看看今天学什么",
   },
@@ -106,9 +106,9 @@ export default function LandingPage() {
 
         {/* 学习模式 */}
         <section className="mt-10 rounded-2xl border border-gray-300 bg-background-200 p-6">
-          <div className="t-h-20">两种学习模式，随你切换</div>
+          <div className="t-h-20">三种学习模式，也可以混搭</div>
           <p className="t-label-13 mt-1 max-w-2xl text-gray-800">
-            「翻卡自评」先回忆，再翻面对照；「看词选义」从四个释义里认出对的那一个。
+            「翻卡自评」先回忆，再翻面对照；「看词选义」从四个释义里认出对的那一个；「Cloze」从例句里找回被挖掉的词。
             忘记的词稍后还会再敲一次门，何时见面由它安排。
           </p>
           <div className="mt-4 flex flex-wrap gap-2">

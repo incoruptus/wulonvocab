@@ -82,7 +82,7 @@ export function QuizWorkspace({ defaultView = "coverage", showIntro = true }: { 
       {showIntro ? (
         <section>
           <h2 className="t-h-20">题库</h2>
-          <p className="t-label-13 mt-1 max-w-[68ch] text-gray-800">题库跟着账号走。取题时个人题优先，缺失时回落到官方公共题库；大多数情况启用官方题库就够了，个人题库只在想补充或覆盖公共题时才需要。</p>
+          <p className="t-label-13 mt-1 max-w-[68ch] text-gray-800">题库独立于词库，跟着你走。取题时个人题优先，缺失时回落到官方公共题库；大多数情况启用官方题库就够了，个人题库只在想补充或覆盖公共题时才需要。</p>
         </section>
       ) : null}
 

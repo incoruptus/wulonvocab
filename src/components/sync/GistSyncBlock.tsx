@@ -287,7 +287,7 @@ export function GistSyncBlock() {
 
         {!configured ? (
           <div className="rounded-lg bg-amber-700/10 p-2.5 t-label-12 text-amber-900">
-            还没配置同步空间：登录 GitHub 后可自动创建或认领，也可以在下方手工填写配对码与 Token。上传前会先用配对码加密。
+            还没配置同步空间：登录 GitHub 后可自动创建或认领，也可以在下方手工填写配对码与 Token。上传前会先用同步密钥加密。
           </div>
         ) : null}
 
@@ -302,7 +302,7 @@ export function GistSyncBlock() {
       </Card>
 
       <Card className="space-y-4">
-        <CardTitle desc="配对码区分同一份加密空间；GitHub 授权负责读取与写入；仓库是实际存放位置。">同步空间</CardTitle>
+        <CardTitle desc="账号密钥或手工配对码区分同一份加密空间；GitHub 授权负责读取与写入；仓库是实际存放位置。">同步空间</CardTitle>
 
         <div className={githubMode ? "space-y-4" : "grid gap-4 sm:grid-cols-2"}>
           <div className="space-y-1.5">
@@ -388,7 +388,7 @@ export function GistSyncBlock() {
             <div className="space-y-1 t-label-13 text-gray-800">
               <p>目标仓库：<span className="font-mono">{migration.plan.targetGistId}</span></p>
               <p>远端内容：{migration.plan.remoteStats.books} 本词库 · {migration.plan.remoteStats.entries} 个词条</p>
-              <p>已用当前配对码成功解密。切换后会先做保守合并，再推送并核对写回内容。</p>
+              <p>已用当前同步密钥成功解密。切换后会先做保守合并，再推送并核对写回内容。</p>
             </div>
           ) : null}
           {migration?.plan.kind === "create-new" ? (

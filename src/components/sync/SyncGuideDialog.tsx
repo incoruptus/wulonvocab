@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Cloud, ExternalLink, FileUp, KeyRound, RefreshCw, Sparkles } from "lucide-react";
+import { Cloud, FileUp, GitFork, KeyRound, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogFooter, DialogHeader } from "@/components/ui/overlay";
 import { Badge } from "@/components/ui/misc";
@@ -9,7 +9,7 @@ import { cx } from "@/lib/utils";
 
 /**
  * 同步向导：把「是什么 / 为什么 / 怎么做」讲完的一页式导引。
- * 第 1 步讲清两种搬运方式，第 2–3 步手把手完成 Gist 自动同步的全部配置。
+ * 默认路径是 GitHub 登录后账号派生密钥自动认领；手工配对码与 Token 作为回退。
  */
 export function SyncGuideDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const [step, setStep] = useState(0);
@@ -48,77 +48,70 @@ export function SyncGuideDialog({ open, onOpenChange }: { open: boolean; onOpenC
                 <Badge variant="blue" size="sm">推荐</Badge>
               </div>
               <p className="mt-1.5 t-label-12 text-gray-700">
-                借你的 GitHub「Gist」作为加密中转站，设置一次，之后打开应用自动对账。
+                登录你的 GitHub，应用自动创建或认领一个加密 Gist，设置一次，之后打开应用自动对账。
                 内容先加密再上传，中转站看到的只是一串密文。
               </p>
             </div>
           </div>
         </div>
       ),
-      footer: "下一步：3 分钟配好自动同步",
+      footer: "下一步：登录 GitHub",
     },
     {
-      key: "token",
-      title: "第 1 步 · GitHub Token：一张只开 Gist 的门禁卡",
+      key: "auth",
+      title: "第 1 步 · 登录 GitHub：授权应用读写同步空间",
       body: (
         <div className="space-y-3">
           <p className="t-label-13 text-gray-800">
-            Gist 存在<strong>你的 GitHub 账号</strong>里，所以应用要带上一张门禁卡（Token），才有资格把内容放进你自己的柜子。
-            这张卡只能开 Gist 这一个柜子，碰不了你的代码和仓库。
+            同步空间存在<strong>你的 GitHub 账号</strong>里。登录只是授权应用查找、认领或创建同步 Gist，
+            不会读取你的代码与仓库。
           </p>
           <p className="t-label-12 text-gray-700">
-            <strong>Token 只保存在这台设备</strong>，不发给任何人、不上传。它管的是「放得进你的柜子」。
+            <strong>访问令牌只保存在这台设备</strong>，不随同步传播，也不会进入备份。
           </p>
           <ol className="list-decimal space-y-1.5 pl-5 t-label-13 text-gray-800">
-            <li>打开下面这个链接（已帮你勾好权限，只需要点一下确认）。</li>
-            <li>点「Generate token」，把生成的长串整段复制。</li>
-            <li>回到「跨端同步」，粘贴进「GitHub Token」并保存。</li>
+            <li>到「我的 → GitHub 身份」点「连接 GitHub」。</li>
+            <li>在 GitHub 页面确认授权，回到应用。</li>
+            <li>回到「跨端同步」，已有加密 Gist 会自动认领；没有时，需要你打开「没有中转站时自动创建」才会新建。</li>
           </ol>
-          <a
-            href="https://github.com/settings/tokens/new?scopes=gist&description=WulonVocab%20%E5%90%8C%E6%AD%A5"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-9 items-center gap-2 rounded-md bg-gray-1000 px-3.5 text-[14px] font-medium text-background-100 transition-opacity hover:opacity-90"
-          >
-            <ExternalLink className="size-3.5" /> 打开 GitHub 创建 Token（gist 权限）
-          </a>
-          <p className="t-label-12 text-gray-700">看不到按钮被墙？github.com 通常可直连；勾选的是「gist」这一个权限，其余请保持默认。</p>
+          <p className="t-label-12 text-gray-700">
+            没有 GitHub 账号也可以使用下面的手工配对码与 Token 配置，只是步骤更多。
+          </p>
         </div>
       ),
-      footer: "下一步：认识配对码",
+      footer: "下一步：同步密钥",
     },
     {
-      key: "pair",
-      title: "第 2 步 · 配对码：保险箱密码",
+      key: "key",
+      title: "第 2 步 · 同步密钥：同一账号自动认领",
       body: (
         <div className="space-y-3">
           <p className="t-label-13 text-gray-800">
-            为什么两个都要？因为它们是<strong>两把不同的钥匙，分工正好互补</strong>：
+            登录 GitHub 后，应用会用账号向令牌交换服务换取同一把同步密钥，解开 Gist 里的密钥封装文件。
+            新设备不用抄写配对码。
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="rounded-lg bg-background-200 p-3">
               <div className="flex items-center gap-1.5 t-label-12 font-medium text-gray-900">
-                <Cloud className="size-3.5" /> GitHub Token · 门禁卡
+                <GitFork className="size-3.5" /> GitHub 账号密钥 · 推荐
               </div>
-              <p className="mt-1 t-label-12 text-gray-700">决定「能不能进你的柜子」：没有它，写不进也读不出你的 Gist。</p>
+              <p className="mt-1 t-label-12 text-gray-700">同一 GitHub 账号的设备自动拿到同一把密钥，换机只需登录。</p>
             </div>
             <div className="rounded-lg bg-background-200 p-3">
               <div className="flex items-center gap-1.5 t-label-12 font-medium text-gray-900">
-                <KeyRound className="size-3.5" /> 配对码 · 保险箱密码
+                <KeyRound className="size-3.5" /> 手工配对码 · 回退
               </div>
-              <p className="mt-1 t-label-12 text-gray-700">决定「看得懂看不懂」：内容全程加密，链接泄露也只是一串乱码。</p>
+              <p className="mt-1 t-label-12 text-gray-700">没有账号、账号密钥不可用或你使用手工 Token 时，用它解开同一份加密空间。</p>
             </div>
           </div>
-          <p className="t-label-13 text-gray-800">
-            配对码在本地生成；每台设备输入同一串码，就能互相解开内容：
-          </p>
+          <p className="t-label-13 text-gray-800">走手工回退时：</p>
           <ol className="list-decimal space-y-1.5 pl-5 t-label-13 text-gray-800">
-            <li>这台设备点「生成配对码」。</li>
-            <li>通过微信 / 备忘录 / 面对面，把码发给要同步的设备（有几台发几台）。</li>
-            <li>每台都在同样位置粘贴，保存即可。</li>
+            <li>在这台设备生成或粘贴配对码。</li>
+            <li>通过微信 / 备忘录 / 面对面，把码发给要同步的设备。</li>
+            <li>每台保存后同步一次。</li>
           </ol>
           <div className="rounded-lg bg-amber-700/10 p-2.5 t-label-12 text-amber-900">
-            配对码就是密码，别发到公开群里。丢了也没关系，重新生成一串、各设备重新配对一次，数据同步就会对上。
+            配对码就是密码，别发到公开群里。账号密钥路径不需要你手抄，只有回退时才需要。
           </div>
         </div>
       ),
@@ -148,8 +141,9 @@ export function SyncGuideDialog({ open, onOpenChange }: { open: boolean; onOpenC
           <div className="rounded-lg bg-blue-100 p-3">
             <div className="t-label-13 font-medium text-blue-900">三台、五台也可以</div>
             <p className="mt-1 t-label-12 text-blue-900">
-              同一对 Token 和配对码，在每一台照配一遍、都打开自动同步就行。每台都会「先拉最新 → 合并 → 再推回去」，
-              像接力棒：一台的改动经另一台传到第三台，最多多等一轮。删除也会跟着传播，不会被别的设备「复活」。
+              同一个 GitHub 账号（或同一串配对码），在每一台登录或配置一次、都打开自动同步就行。
+              每台都会「先拉最新 → 合并 → 再推回去」，像接力棒：一台的改动经另一台传到第三台，最多多等一轮。
+              删除也会跟着传播，不会被别的设备「复活」。
             </p>
           </div>
           <p className="t-label-12 text-gray-700">
