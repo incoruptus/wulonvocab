@@ -40,6 +40,7 @@
 - **架构与事实校准**：重写 `docs/ARCHITECTURE.md` 到当前静态导出与查询串路由；同步 `PRODUCT-LOGIC.md`、`HANDOVER.md`、`ROADMAP.md`、`DECISIONS-PENDING.md` 与 `AGENTS.md` 的账号派生同步、备份边界与测试基线。
 - **工程守卫**：新增 `npm run verify`，一次跑完类型、lint、单测与编码检查；Pages 部署前也执行同一套检查。
 - **静态检查归零**：修复 GitHub 身份显示名的 effect 内 setState、Gist 同步的回调提前引用与未使用导入，ESLint 恢复 0 error / 0 warning。
+- **时区无关测试**：学习日用例改用本地时间构造，CI 的 UTC 环境不再把凌晨记录误判到前一天。
 
 ### 修复
 - **AI 学习等待**：正常学习只复用本机已生成且重新校验的 AI 候选，不在卡片路径实时请求；词条零成本题先于实时 AI。

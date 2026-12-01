@@ -12,12 +12,12 @@
 | 项 | 值 |
 |---|---|
 | 仓库 | `D:\Creation\Caddy Wulon\WulonVocab`，remote `incoruptus/wulonvocab`，分支 `main` |
-| 工作区 | **0.3.0 已提交、推送并部署**；本轮 UI 与文档整理改动未提交；阶段一至阶段四、发布工具、逐题贡献、完整备份、GitHub 身份与自动 Gist 适配已随 0.3.0 发布；GitHub OAuth App `WulonVocab-Auth` 与 Vercel 令牌交换已上线 |
+| 工作区 | **干净**；0.3.0 之后本轮 4 个提交已推送：`514be62` 界面批次、`80b658c` 静态检查与 verify、`6720a23` 文档整理、`cf34e01` 时区测试修复；Pages 运行 `46626019847` 构建与部署成功 |
 | 0.3.0 发布提交 | `f857e07`，包含 0.3.0 四子型题库、混搭学习、同步整理与发布审计修复 |
 | 版本 | `package.json` = **0.3.0**，tag `v0.3.0` 已推送 |
 | 已发布 | `v0.1.0` tag + GitHub Release：https://github.com/incoruptus/wulonvocab/releases/tag/v0.1.0 ；`v0.2.0` 未创建 Release；`v0.3.0` 已打 tag，未创建 Release |
 | 线上地址 | https://incoruptus.github.io/wulonvocab/ （basePath `/wulonvocab`） |
-| 部署 | 0.3.0 由 `main` 触发 Pages 部署；运行 `45648171921` 构建成功，首次部署遇 GitHub 502，重跑失败步骤后 attempt 2 成功 |
+| 部署 | 0.3.0 由 `main` 触发 Pages 部署；运行 `45648171921` 在重试临时 502 后成功。2026-12-01 整理批次运行 `46626019847` 在 verify 守卫下构建并部署成功 |
 | 公共题库 | 龙已创建公开 Gist `2446bf2794a4c2ff5de271ec7feb9e67`；稳定 Raw 地址为 `https://gist.githubusercontent.com/incoruptus/2446bf2794a4c2ff5de271ec7feb9e67/raw/wulonvocab-public-bank.json`，当前 40 道 approved 题 |
 | 测试基线 | **0.3.0 线上基线（历史）：337 单测 / 49 文件**；当前本地基线见下一行 |
 | 2026-12-01 本地验收 | **463 单测 / 67 文件**；同步 E2E 15/15、学习设置 E2E 45/45、覆盖缺口 E2E 14/14、GitHub Identity E2E 13/13、GitHub Sync E2E 10/10、AI 题库 E2E 16/16、完整备份 E2E 20/20、真实公共 Gist E2E 8/8；类型、lint、编码通过，生产构建与 Pages 导出通过 |

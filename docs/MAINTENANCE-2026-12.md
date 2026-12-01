@@ -36,6 +36,7 @@
   - 清理未使用导入。
 - 新增 `npm run verify`，一次跑完 typecheck、lint、单测与编码检查。
 - Pages 部署工作流在构建前执行 `npm run verify`，不再只依赖构建成功。
+- 首次 CI 运行暴露 `goals.test.ts` 依赖本机 +08 时区的问题；改用本地时间构造后，UTC 与 +08 都通过。
 
 ## 2. 当前健康度
 
