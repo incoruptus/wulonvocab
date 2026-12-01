@@ -648,3 +648,33 @@
   font-family: var(--font-mono);
   font-size: 0.875em;
 }
+
+/* 首页 Hero 点阵光晕：整层铺满卡片，遮罩用超大椭圆缓慢衰减，
+   在 100% 处才完全透明，任何可见弧线都不会出现 */
+.wv-hero-aura-blue {
+  -webkit-mask-image: radial-gradient(62% 58% at 100% 0%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.7) 26%, rgba(0, 0, 0, 0.4) 50%, rgba(0, 0, 0, 0.16) 72%, rgba(0, 0, 0, 0.04) 88%, transparent 100%);
+  mask-image: radial-gradient(62% 58% at 100% 0%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.7) 26%, rgba(0, 0, 0, 0.4) 50%, rgba(0, 0, 0, 0.16) 72%, rgba(0, 0, 0, 0.04) 88%, transparent 100%);
+}
+.wv-hero-aura-violet {
+  /* 手机：左下角；宽屏：右下角 */
+  -webkit-mask-image: radial-gradient(50% 44% at 0% 100%, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.54) 26%, rgba(0, 0, 0, 0.3) 50%, rgba(0, 0, 0, 0.11) 72%, rgba(0, 0, 0, 0.03) 88%, transparent 100%);
+  mask-image: radial-gradient(50% 44% at 0% 100%, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.54) 26%, rgba(0, 0, 0, 0.3) 50%, rgba(0, 0, 0, 0.11) 72%, rgba(0, 0, 0, 0.03) 88%, transparent 100%);
+}
+@media (min-width: 640px) {
+  .wv-hero-aura-violet {
+    -webkit-mask-image: radial-gradient(56% 52% at 100% 100%, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.58) 26%, rgba(0, 0, 0, 0.32) 50%, rgba(0, 0, 0, 0.12) 72%, rgba(0, 0, 0, 0.03) 88%, transparent 100%);
+    mask-image: radial-gradient(56% 52% at 100% 100%, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.58) 26%, rgba(0, 0, 0, 0.32) 50%, rgba(0, 0, 0, 0.12) 72%, rgba(0, 0, 0, 0.03) 88%, transparent 100%);
+  }
+}
+.wv-hero-aura-blue canvas,
+.wv-hero-aura-violet canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* 二值点阵逐点硬切，用轻微模糊把开关边缘化开，成为柔性显隐 */
+  filter: blur(1.6px);
+}
+.dark .wv-hero-aura-blue,
+.dark .wv-hero-aura-violet {
+  mix-blend-mode: screen;
+}

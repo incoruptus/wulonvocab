@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, Brain, Coffee, ExternalLink, Upload } from "lucid
 import { TopNav } from "@/components/app/TopNav";
 import { AiGenerateHero } from "@/components/import/AiGenerateHero";
 import { AbilityGrid } from "@/components/home/AbilityGrid";
+import { HeroAura } from "@/components/home/HeroAura";
 import { RotatingHeroTitle } from "@/components/home/RotatingHeroTitle";
 import { Badge } from "@/components/ui/misc";
 
@@ -19,15 +20,8 @@ export default function LandingPage() {
       <TopNav />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-10 sm:px-6 sm:py-16">
         {/* Hero */}
-        <section className="relative overflow-hidden rounded-3xl border border-gray-300 bg-gradient-to-br from-background-100 to-background-200 px-6 py-12 sm:px-12 sm:py-16">
-          <div
-            className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full opacity-[0.12]"
-            style={{ background: "radial-gradient(circle, #0068d6, transparent 70%)" }}
-          />
-          <div
-            className="pointer-events-none absolute -bottom-32 right-40 size-72 rounded-full opacity-[0.10]"
-            style={{ background: "radial-gradient(circle, #7c3aed, transparent 70%)" }}
-          />
+        <section className="relative isolate overflow-hidden rounded-3xl border border-gray-300 bg-gradient-to-br from-background-100 to-background-200 px-6 py-12 sm:px-12 sm:py-16">
+          <HeroAura />
           <div className="flex flex-wrap items-center gap-3">
             <span
               aria-hidden
