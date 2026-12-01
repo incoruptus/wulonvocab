@@ -117,19 +117,6 @@ export function PrinciplesAccordion() {
           </details>
         ))}
       </div>
-      <style jsx>{`
-        .principle-content h4 { margin: 1.75rem 0 .625rem; font-size: .9375rem; line-height: 1.55; font-weight: 650; letter-spacing: .01em; color: var(--ds-gray-1000); }
-        .principle-content h4:first-child { margin-top: 0; }
-        .principle-content p { margin: 0; line-height: 1.85; }
-        .principle-content p + p { margin-top: .9rem; }
-        .principle-content ul, .principle-content ol { margin: .625rem 0 1rem; padding-left: 1.375rem; }
-        .principle-content ul { list-style: disc; }
-        .principle-content ol { list-style: decimal; }
-        .principle-content li { padding-left: .25rem; line-height: 1.8; }
-        .principle-content li + li { margin-top: .625rem; }
-        .principle-content h4 + ul, .principle-content h4 + ol { margin-top: .5rem; }
-        .principle-content code { border-radius: .25rem; background: var(--ds-gray-100); padding: .1em .35em; font-family: var(--font-mono); font-size: .875em; }
-      `}</style>
     </Card>
   );
 }
