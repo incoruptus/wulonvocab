@@ -37,7 +37,7 @@ jobs:
           NEXT_PUBLIC_BASE_PATH: /wulonvocab
           NEXT_PUBLIC_GITHUB_APP_CLIENT_ID: Ov23li5CsvRcX0qfecsU
           NEXT_PUBLIC_GITHUB_REDIRECT_URI: https://incoruptus.github.io/wulonvocab/settings/identity
-          NEXT_PUBLIC_GITHUB_TOKEN_EXCHANGE_URL: https://wulonvocab-auth.vercel.app/exchange
+          NEXT_PUBLIC_GITHUB_TOKEN_EXCHANGE_URL: https://wulonvoexchange-siopbisose.cn-hongkong.fcapp.run/exchange
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
